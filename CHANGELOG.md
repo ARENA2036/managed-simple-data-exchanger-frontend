@@ -3,6 +3,10 @@
 New features, fixed bugs, known defects and other noteworthy changes to each release of the Simple Data Exchanger Frontend.
 
 
+## [Unreleased] - feature/sde-backend-v1
+- Moving to the multi-tenant SDE backend v1 (`REACT_APP_API_URL` = `<backend>/api/v1`), step by step: see [docs/sde-backend-v1.md](docs/sde-backend-v1.md).
+- Step 1: roles from `GET /me` instead of permissions, use cases from semantic model tags, problem-details error messages, a notice when the user's company is not set up in SDE.
+
 ## [3.0.0] - 2026-07-21
 - Implemented Provider-side functionality in the data exchange pages.
 - Extended consumer data offers interface with policy awareness (hasPolicy) for offer details overlay.

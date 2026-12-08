@@ -41,7 +41,7 @@ export default function App({ loggedUser }: { loggedUser: IUser }) {
                 key={route.path}
                 path={route.path}
                 element={
-                  <Permissions values={route.permissions} fullPage={true}>
+                  <Permissions values={route.roles} fullPage={true}>
                     {route.element}
                   </Permissions>
                 }

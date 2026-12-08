@@ -178,6 +178,13 @@
       "collapseSidebar": "Collapse sidebar",
       "introduction": "Introduction",
       "moreSubmodelInfo": "More info about submodels"
+    },
+    "tenant": {
+      "unregistered": "Your company ({{bpn}}) is not registered in the Simple Data Exchanger yet. Subscribe to the SDE service in the Portal, or ask your SDE operator to register it.",
+      "pending": "Your company ({{bpn}}) is registered in the Simple Data Exchanger but not verified yet. Data exchange starts once an operator has verified its connector and registry.",
+      "provisioning": "The connector and registry of your company ({{bpn}}) are being set up. This usually takes a few minutes.",
+      "suspended": "Your company ({{bpn}}) is suspended in the Simple Data Exchanger. Please contact your SDE operator.",
+      "noBpn": "Your user belongs to no company: the token carries no BPN, so the company's data exchange pages are not available."
     }
   },
   "dialog": {

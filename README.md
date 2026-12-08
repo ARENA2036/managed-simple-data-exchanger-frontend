@@ -23,6 +23,17 @@ Here are the two ways to run the application locally on http://localhost:3000/
     npm run build
     npm start
 
+### Against the SDE backend (FastAPI, `/api/v1`)
+
+The branch `feature/sde-backend-v1` moves the frontend to the new multi-tenant SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-backend)); progress and the old-to-new endpoint map are in [docs/sde-backend-v1.md](docs/sde-backend-v1.md). With that backend's local setup (`make up`, `make dev`), set in `public/env-config.js`:
+
+    REACT_APP_API_URL: 'http://localhost:8000/api/v1',
+    REACT_APP_KEYCLOAK_URL: 'http://localhost:8080',
+    REACT_APP_KEYCLOAK_REALM: 'CX-Central',
+    REACT_APP_CLIENT_ID: 'sde-e2e',
+
+and log in as `provider-user` / `changeme`.
+
 ### Running the image 
 
     export IMAGE=tractusx/managed-simple-data-exchanger-frontend:latest

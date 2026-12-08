@@ -17,16 +17,32 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
-import { Box } from '@mui/material';
+import { Alert, Box } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 
-import { useGetPermissionsQuery, useGetUseCasesQuery } from '../../features/app/apiSlice';
+import { useGetMeQuery, useGetUseCasesQuery } from '../../features/app/apiSlice';
+import { useAppSelector } from '../../features/store';
 import Nav from '../Nav';
 import Sidebar from '../sidebar';
+
+// Why the SDE APIs answer 403 for this user's company, if they do: not registered, being set up, suspended.
+function TenantNotice() {
+  const { t } = useTranslation();
+  const { me } = useAppSelector(state => state.appSlice);
+  if (!me || me.tenantStatus === 'active') return null;
+  // No bpn claim: a user of no company (e.g. a platform admin), so no company APIs either
+  const status = me.bpn ? me.tenantStatus ?? 'unregistered' : 'noBpn';
+  return (
+    <Alert severity={status === 'suspended' ? 'error' : 'info'} sx={{ mb: 3 }} data-testid="tenant-notice">
+      {t(`content.tenant.${status}`, { bpn: me.bpn ?? '-' })}
+    </Alert>
+  );
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function AppLayout(props: any) {
   useGetUseCasesQuery({});
-  useGetPermissionsQuery({});
+  useGetMeQuery({});
 
   return (
     <Box sx={{ my: 0, mx: 'auto', overflowY: 'auto', overflowX: 'hidden', height: '100vh' }}>
@@ -35,7 +51,10 @@ export default function AppLayout(props: any) {
         <Box sx={{ display: 'flex', mt: 8, height: 'calc(100vh - 64px)', overflow: 'hidden' }}>
           <Sidebar />
           <Box sx={{ width: '100%', height: '100%', overflowY: 'scroll' }}>
-            <Box sx={{ flex: 1, p: 4 }}>{props.children}</Box>
+            <Box sx={{ flex: 1, p: 4 }}>
+              <TenantNotice />
+              {props.children}
+            </Box>
           </Box>
         </Box>
       </Box>

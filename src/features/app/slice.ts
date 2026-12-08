@@ -21,7 +21,7 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { filter } from 'lodash';
 
-import { IAppSlice, IUseCase, IUser } from './types';
+import { IAppSlice, IMe, IUseCase, IUser } from './types';
 
 const initialState: IAppSlice = {
   pageLoading: false,
@@ -33,7 +33,8 @@ const initialState: IAppSlice = {
     bpn: '',
     tenant: '',
   },
-  permissions: [],
+  me: null,
+  roles: [],
   useCases: [],
   sidebarExpanded: true,
   useCaseNames: [],
@@ -57,11 +58,12 @@ export const appSlice = createSlice({
       state.useCaseNames = payload?.map((e: IUseCase) => e.title.split(' ').join(''));
       state.selectedUseCases = filter(payload, 'checked').map((e: IUseCase) => e.id);
     },
-    setPermissions: (state, { payload }) => {
-      state.permissions = payload;
+    setMe: (state, action: PayloadAction<IMe>) => {
+      state.me = action.payload;
+      state.roles = action.payload.roles ?? [];
     },
   },
 });
 
-export const { setPageLoading, setLoggedInUser, setUseCases, setPermissions, setSidebarExpanded } = appSlice.actions;
+export const { setPageLoading, setLoggedInUser, setUseCases, setMe, setSidebarExpanded } = appSlice.actions;
 export default appSlice.reducer;

@@ -18,31 +18,19 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
-import { ErrorPage } from '@arena2036/portal-shared-components-arena-x';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router-dom';
 
 import AppLayout from './components/layouts/AppLayout';
 import { IUser } from './features/app/types';
-import UserService from './services/UserService';
 
+// What a user may see is decided by the roles the SDE backend reports (GET /me): see AppLayout and Permissions.
 export default function Main({ loggedUser }: Readonly<{ loggedUser: IUser }>) {
   document.title = useTranslation().t('title');
 
   return (
-    <>
-      {UserService.hasValidResource() ? (
-        <AppLayout loggedUser={loggedUser}>
-
-          <Outlet />
-        </AppLayout>
-      ) : (
-        <ErrorPage header="This webpage is not available." title="Sorry for this inconvenience." />
-      )}
-      <AppLayout loggedUser={loggedUser}>
-
-        <Outlet />
-      </AppLayout>
-    </>
+    <AppLayout loggedUser={loggedUser}>
+      <Outlet />
+    </AppLayout>
   );
 }

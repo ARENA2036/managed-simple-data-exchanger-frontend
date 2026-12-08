@@ -27,10 +27,20 @@ export interface IUser {
   bpn: string;
   tenant: string;
 }
+// GET /api/v1/me: the caller's company (tenant) in SDE and their roles.
+export interface IMe {
+  sub: string;
+  did: string | null;
+  bpn: string | null;
+  name: string | null;
+  roles: string[];
+  tenantStatus: 'pending' | 'provisioning' | 'active' | 'suspended' | null;
+}
 export interface IAppSlice {
   pageLoading: boolean;
   loggedInUser: IUser;
-  permissions: string[];
+  me: IMe | null; // null until GET /me answered
+  roles: string[];
   useCases: IUseCase[];
   selectedUseCases: string[];
   useCaseNames: string[];
@@ -47,11 +57,23 @@ export interface IExtraOptions {
   type?: IAlertColors;
 }
 
+// Use cases are the tags of the semantic models (e.g. traceability, circular-economy).
+export interface ISemanticModelTags {
+  items?: { tags?: string[] }[];
+}
+
+const toTitle = (tag: string) =>
+  tag
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
 export class UseCaseSelectionModel {
-  static create(useCase: IUseCase[] | undefined | null) {
-    if (!Array.isArray(useCase)) return [];
-    return useCase.map(item => {
-      return { id: item.id, title: item.title, checked: false };
-    });
+  // `id` is the tag without separators, as the use case images are named (images/circulareconomy.png).
+  static fromSemanticModels(page: ISemanticModelTags | undefined | null): IUseCase[] {
+    const tags = new Set<string>();
+    page?.items?.forEach(model => model.tags?.forEach(tag => tags.add(tag.toLowerCase())));
+    return [...tags].sort().map(tag => ({ id: tag.replace(/[^a-z0-9]/g, ''), title: toTitle(tag), checked: false }));
   }
 }

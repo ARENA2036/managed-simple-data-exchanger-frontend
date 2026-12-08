@@ -175,6 +175,13 @@
       "collapseSidebar": "Seitenleiste einklappen",
       "introduction": "Einleitung",
       "moreSubmodelInfo": "Weitere Informationen zu Untermodellen"
+    },
+    "tenant": {
+      "unregistered": "Ihr Unternehmen ({{bpn}}) ist im Simple Data Exchanger noch nicht registriert. Abonnieren Sie den SDE-Dienst im Portal oder bitten Sie Ihren SDE-Betreiber um die Registrierung.",
+      "pending": "Ihr Unternehmen ({{bpn}}) ist im Simple Data Exchanger registriert, aber noch nicht verifiziert. Der Datenaustausch beginnt, sobald ein Betreiber Connector und Registry geprüft hat.",
+      "provisioning": "Connector und Registry Ihres Unternehmens ({{bpn}}) werden eingerichtet. Das dauert meist einige Minuten.",
+      "suspended": "Ihr Unternehmen ({{bpn}}) ist im Simple Data Exchanger gesperrt. Bitte wenden Sie sich an Ihren SDE-Betreiber.",
+      "noBpn": "Ihr Benutzer gehört zu keinem Unternehmen: Das Token enthält keine BPN, daher stehen die Seiten zum Datenaustausch nicht zur Verfügung."
     }
   },
   "dialog": {

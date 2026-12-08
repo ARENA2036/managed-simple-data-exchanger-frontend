@@ -3,7 +3,7 @@
  * Copyright (c) 2022,2024 T-Systems International GmbH
  * Copyright (c) 2025 ARENA2036 e.V.
  * Copyright (c) 2022,2024 Contributors to the Eclipse Foundation
- * 
+ *
  * See the NOTICE file(s) distributed with this work for additional
  * information regarding copyright ownership.
  *
@@ -21,10 +21,11 @@
  ********************************************************************************/
 import { BaseQueryFn, createApi, FetchArgs, fetchBaseQuery, FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 
+import { problemMessage } from '../../helpers/ProblemHelper';
 import { apiBaseQuery } from '../../services/RequestService';
 import { setSnackbarMessage } from '../notification/slice';
-import { setPageLoading, setPermissions, setUseCases } from './slice';
-import { IExtraOptions, UseCaseSelectionModel } from './types';
+import { setMe, setPageLoading, setUseCases } from './slice';
+import { IExtraOptions, IMe, UseCaseSelectionModel } from './types';
 
 const baseQuery = fetchBaseQuery(apiBaseQuery());
 const baseQueryInterceptor: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError, IExtraOptions> = async (
@@ -35,10 +36,9 @@ const baseQueryInterceptor: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQu
   const { error, data }: any = await baseQuery(args, api, extraOptions);
   // Common error handling for all the rtk queries
   if (error) {
-    const { data: errorData } = error;
     api.dispatch(
       setSnackbarMessage({
-        message: errorData?.msg ? errorData?.msg : 'alerts.somethingWrong',
+        message: problemMessage(error.data) ?? 'alerts.somethingWrong',
         type: 'error',
       }),
     );
@@ -61,30 +61,31 @@ export const apiSlice = createApi({
     getUseCases: builder.query({
       query: () => {
         return {
-          url: '/usecases',
+          url: '/semantic-models',
+          params: { limit: 200 },
         };
       },
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         try {
           dispatch(setPageLoading(true));
-          const data = UseCaseSelectionModel.create((await queryFulfilled).data);
+          const data = UseCaseSelectionModel.fromSemanticModels((await queryFulfilled).data);
           dispatch(setUseCases(data));
         } finally {
           dispatch(setPageLoading(false));
         }
       },
     }),
-    getPermissions: builder.query({
+    getMe: builder.query({
       query: () => {
         return {
-          url: '/user/role/permissions',
+          url: '/me',
         };
       },
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         try {
           dispatch(setPageLoading(true));
-          const data = (await queryFulfilled).data;
-          dispatch(setPermissions(data));
+          const { data } = await queryFulfilled;
+          if (data) dispatch(setMe(data as IMe));
         } finally {
           dispatch(setPageLoading(false));
         }
@@ -94,4 +95,4 @@ export const apiSlice = createApi({
   tagTypes: ['UploadHistory', 'DeleteContract', 'Policies'],
 });
 
-export const { useGetUseCasesQuery, useGetPermissionsQuery } = apiSlice;
+export const { useGetUseCasesQuery, useGetMeQuery } = apiSlice;

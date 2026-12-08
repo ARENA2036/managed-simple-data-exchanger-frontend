@@ -27,6 +27,8 @@ import ManageSearchIcon from '@mui/icons-material/ManageSearch';
 import TextSnippetIcon from '@mui/icons-material/TextSnippet';
 import UploadIcon from '@mui/icons-material/Upload';
 
+import { POLICY_ROLES, Role, ROLES } from './RoleHelper';
+
 export const icons = {
   UploadIcon,
   HistoryIcon,
@@ -44,7 +46,7 @@ export interface IntMenuItem {
   menuIcon?: keyof typeof icons;
   dataId?: string;
   isHeading?: boolean;
-  permissions?: string[];
+  roles?: Role[];
 }
 
 export interface IntMenu extends IntMenuItem {
@@ -76,28 +78,28 @@ export const MenuItems: IntMenu[] = [
         menuIcon: 'UploadIcon',
         to: '/provider/manual-upload',
         dataId: 'uploadFileMenu',
-        permissions: ['provider_create_contract_offer'],
+        roles: [ROLES.provider],
       },
       {
         text: 'content.policies.title',
         menuIcon: 'TextSnippetIcon',
         to: '/provider/policies',
         dataId: 'policies',
-        permissions: ['policy_management'],
+        roles: POLICY_ROLES,
       },
       {
         text: 'pages.uploadHistory',
         menuIcon: 'HistoryIcon',
         to: '/provider/upload-history',
         dataId: 'uploadHistoryMenu',
-        permissions: ['provider_view_history'],
+        roles: [ROLES.provider],
       },
       {
         text: 'pages.contracts',
         menuIcon: 'FormatListBulletedIcon',
         to: '/provider/contracts',
         dataId: 'pContracts',
-        permissions: ['provider_view_contract_agreement'],
+        roles: [ROLES.provider],
       },
       {
         text: 'pages.help',
@@ -116,18 +118,14 @@ export const MenuItems: IntMenu[] = [
         menuIcon: 'ManageSearchIcon',
         to: '/consumer/consume-data',
         dataId: 'uploadFileMenu',
-        permissions: [
-          'consumer_search_connectors',
-          'consumer_view_contract_offers',
-          'consumer_establish_contract_agreement',
-        ],
+        roles: [ROLES.consumer],
       },
       {
         text: 'pages.contracts',
         menuIcon: 'FormatListBulletedIcon',
         to: '/consumer/contracts',
         dataId: 'uploadHistoryMenu',
-        permissions: ['consumer_view_contract_agreement'],
+        roles: [ROLES.consumer],
       },
     ],
   },

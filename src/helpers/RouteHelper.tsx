@@ -30,12 +30,13 @@ import PageNotFound from '../pages/PageNotFound';
 import Policies from '../pages/Policies';
 import ProviderContracts from '../pages/ProviderContracts';
 import UploadHistoryNew from '../pages/UploadHistoryNew';
+import { POLICY_ROLES, Role, ROLES } from './RoleHelper';
 
 export interface IRoutes {
   key?: string;
   path: string;
   element: ReactElement;
-  permissions?: string[];
+  roles?: Role[];
 }
 export const ROUTES: IRoutes[] = [
   // Common routes
@@ -59,22 +60,22 @@ export const ROUTES: IRoutes[] = [
   {
     path: '/provider/manual-upload',
     element: <CreateData />,
-    permissions: ['provider_create_contract_offer'],
+    roles: [ROLES.provider],
   },
   {
     path: '/provider/policies',
     element: <Policies />,
-    permissions: ['policy_management'],
+    roles: POLICY_ROLES,
   },
   {
     path: 'provider/upload-history',
     element: <UploadHistoryNew />,
-    permissions: ['provider_view_history'],
+    roles: [ROLES.provider],
   },
   {
     path: '/provider/contracts',
     element: <ProviderContracts />,
-    permissions: ['provider_view_contract_agreement'],
+    roles: [ROLES.provider],
   },
   {
     path: '/provider/help',
@@ -84,15 +85,11 @@ export const ROUTES: IRoutes[] = [
   {
     path: '/consumer/consume-data',
     element: <ConsumeData />,
-    permissions: [
-      'consumer_search_connectors',
-      'consumer_view_contract_offers',
-      'consumer_establish_contract_agreement',
-    ],
+    roles: [ROLES.consumer],
   },
   {
     path: '/consumer/contracts',
     element: <ConsumerContracts />,
-    permissions: ['consumer_view_contract_agreement'],
+    roles: [ROLES.consumer],
   },
 ];

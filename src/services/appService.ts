@@ -34,14 +34,6 @@ class AppService extends HttpService {
     return this.classInstance;
   }
 
-  public async getUserPermissions() {
-    const res = await this.instance({
-      method: 'GET',
-      url: '/user/role/permissions',
-    });
-    return res;
-  }
-
   public async downloadCSV(submodel: string, type: string) {
     const res = await this.instance({
       method: 'GET',
@@ -54,14 +46,6 @@ class AppService extends HttpService {
     const res = await this.instance({
       method: 'GET',
       url: `/${submodel}/download/${processId}/csv`,
-    });
-    return res;
-  }
-
-  public async getUseCases() {
-    const res = await this.instance({
-      method: 'GET',
-      url: '/usecases',
     });
     return res;
   }

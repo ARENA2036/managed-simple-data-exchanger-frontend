@@ -34,7 +34,7 @@ export default function MenuItem({ item }: Readonly<{ item: IntMenuItem }>) {
   const { menuIcon, to, text, dataId } = item;
   const Icon = icons[menuIcon];
   return (
-    <Permissions values={item.permissions}>
+    <Permissions values={item.roles}>
       <ListItem data-testid={dataId} onClick={() => navigate(to)} sx={{ p: 0 }}>
         <ListItemButton sx={{ minHeight: '48px', display: 'flex', alignItems: 'center' }}>
           <ListItemIcon

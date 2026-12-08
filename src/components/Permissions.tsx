@@ -23,15 +23,18 @@ import { ErrorPage } from '@arena2036/portal-shared-components-arena-x';
 import { ReactElement } from 'react';
 
 import { useAppSelector } from '../features/store';
+import { hasAnyRole } from '../helpers/RoleHelper';
 
-export default function Permissions(props: Readonly<{ values: string[]; children: ReactElement; fullPage?: boolean }>) {
-  const { permissions } = useAppSelector(state => state.appSlice);
-  const valid = props.values ? props.values.some((item: string) => permissions?.includes(item)) : true;
-  if (valid) return props.children;
-  //else if (permissions.length && props.fullPage) 
-  else if (permissions?.length && props.fullPage){
+// Shows the children when the user has one of the roles in `values` (from GET /me); no `values` = everyone.
+export default function Permissions(
+  props: Readonly<{ values?: string[]; children: ReactElement; fullPage?: boolean }>,
+) {
+  const { me, roles } = useAppSelector(state => state.appSlice);
+  if (hasAnyRole(roles, props.values)) return props.children;
+  if (me && props.fullPage) {
     return (
       <ErrorPage title="You have no permission to view this content" description="Please contact your administrator" />
     );
-  } else return null;
+  }
+  return null; // roles not loaded yet, or a menu entry to hide
 }

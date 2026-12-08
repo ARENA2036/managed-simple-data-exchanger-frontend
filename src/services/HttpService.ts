@@ -24,6 +24,7 @@ import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { setSnackbarMessage } from '../features/notification/slice';
 import { store } from '../features/store';
 import { HOST } from '../helpers/ApiHelper';
+import { problemMessageAsync } from '../helpers/ProblemHelper';
 import UserService from './UserService';
 
 abstract class HttpService {
@@ -42,8 +43,8 @@ abstract class HttpService {
         return response;
       },
       async error => {
-        // in order to get the error message from blob type response, it should be parsed
-        const errorMessage = await error.response.data.msg;
+        // Problem details of the backend; blob responses (downloads) are parsed first
+        const errorMessage = await problemMessageAsync(error.response?.data);
         // Need to remove this store usage to avoid circlular dependecy issues
         store.dispatch(
           setSnackbarMessage({
