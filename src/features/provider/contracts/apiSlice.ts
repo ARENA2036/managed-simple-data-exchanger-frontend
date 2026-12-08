@@ -2,7 +2,7 @@
  * Copyright (c) 2021,2022,2023 T-Systems International GmbH
  * Copyright (c) 2025 ARENA2036 e.V.
  * Copyright (c) 2022,2023 Contributors to the Eclipse Foundation
- * 
+ *
  * See the NOTICE file(s) distributed with this work for additional
  * information regarding copyright ownership.
  *
@@ -19,48 +19,50 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 import { apiSlice } from '../../app/apiSlice';
-import { setPageLoading } from '../../app/slice';
-import { IContractAgreements } from '../../consumer/types';
+import { INegotiation } from '../../consumer/catalog';
+
+export type AgreementRole = 'provider' | 'consumer';
+
+// GET /api/v1/agreements: contract agreements of the own connector, on either side
+export interface IAgreement {
+  agreementId: string;
+  assetId: string | null;
+  role: AgreementRole;
+  partner: { did: string | null; bpn: string | null; name: string | null };
+  signedAt: string | null;
+  retired: boolean;
+  retireReason: string | null;
+  policy: Record<string, unknown>;
+}
 
 export const contractsSlice = apiSlice.injectEndpoints({
   endpoints: builder => ({
-    getContracts: builder.query({
-      query: ({ type, params }) => {
-        return {
-          url: `/contract-agreements/${type}`,
-          params,
-        };
-      },
+    getAgreements: builder.query<{ items: IAgreement[] }, AgreementRole>({
+      query: role => ({ url: '/agreements', params: { role, limit: 500 } }),
       providesTags: ['DeleteContract'],
-      transformResponse: async ({ connector, contracts }) => {
-        const modifiedData = contracts
-          .sort(
-            (contract1: IContractAgreements, contract2: IContractAgreements) =>
-              contract2.dateCreated - contract1.dateCreated,
-          )
-          .map((item: IContractAgreements, index: number) => {
-            return { ...{ id: index, ...item } };
-          });
-        return { connector, contracts: modifiedData };
-      },
     }),
-    deleteContract: builder.mutation({
-      query: ({ negotiationId, type }) => ({
-        url: `contract-agreements/${negotiationId}/${type}/decline`,
-        method: 'POST',
-      }),
-      extraOptions: { showNotification: true, message: 'alerts.contractDeclined', type: 'error' },
+    // Provider: stop the use of an agreement on the company's data (replaces cancel)
+    retireAgreement: builder.mutation<IAgreement, string>({
+      query: id => ({ url: `/agreements/${encodeURIComponent(id)}/retire`, method: 'POST', body: {} }),
+      extraOptions: { showNotification: true, message: 'alerts.contractRetired', type: 'success' },
       invalidatesTags: ['DeleteContract'],
-      async onQueryStarted(_, { dispatch, queryFulfilled }) {
-        try {
-          dispatch(setPageLoading(true));
-          await queryFulfilled;
-        } finally {
-          dispatch(setPageLoading(false));
-        }
-      },
+    }),
+    // Consumer: negotiations still running (replaces decline)
+    getNegotiations: builder.query<{ items: INegotiation[]; total: number }, void>({
+      query: () => ({ url: '/negotiations', params: { limit: 100 } }),
+      providesTags: ['DeleteContract'],
+    }),
+    terminateNegotiation: builder.mutation<INegotiation, string>({
+      query: id => ({ url: `/negotiations/${id}/terminate`, method: 'POST', body: {} }),
+      extraOptions: { showNotification: true, message: 'alerts.negotiationTerminated', type: 'success' },
+      invalidatesTags: ['DeleteContract'],
     }),
   }),
 });
 
-export const { useGetContractsQuery, useDeleteContractMutation } = contractsSlice;
+export const {
+  useGetAgreementsQuery,
+  useRetireAgreementMutation,
+  useGetNegotiationsQuery,
+  useTerminateNegotiationMutation,
+} = contractsSlice;

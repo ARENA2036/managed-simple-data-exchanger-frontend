@@ -21,146 +21,155 @@ import { IconButton, LoadingButton, Tooltips, Typography } from '@arena2036/port
 import { Refresh } from '@mui/icons-material';
 import CancelIcon from '@mui/icons-material/Cancel';
 import { Box, Grid, LinearProgress } from '@mui/material';
-import { DataGrid, GridColDef, GridRenderCellParams, GridToolbar, GridValidRowModel } from '@mui/x-data-grid';
-import { capitalize } from 'lodash';
-import { useEffect, useState } from 'react';
+import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import { useTranslation } from 'react-i18next';
 
-import { setPageLoading } from '../features/app/slice';
-import { useDeleteContractMutation, useGetContractsQuery } from '../features/provider/contracts/apiSlice';
-import { useAppDispatch } from '../features/store';
-import { handleBlankCellValues, MAX_CONTRACTS_AGREEMENTS } from '../helpers/ConsumerOfferHelper';
-import { CONTRACT_STATES, STATUS_COLOR_MAPPING, USER_TYPE_SWITCH } from '../utils/constants';
-import { convertEpochToDate } from '../utils/utils';
+import {
+  AgreementRole,
+  useGetAgreementsQuery,
+  useGetNegotiationsQuery,
+  useRetireAgreementMutation,
+  useTerminateNegotiationMutation,
+} from '../features/provider/contracts/apiSlice';
+import { usageSummary } from '../helpers/ConsumerHelper';
+import { formatDate } from '../utils/utils';
 import NoDataPlaceholder from './NoDataPlaceholder';
 
-interface IContractsTable {
-  type: string;
+const FINAL = ['FINALIZED', 'TERMINATED'];
+
+const gridSx = {
+  '& .MuiDataGrid-columnHeaderTitle': { whiteSpace: 'break-spaces !important', lineHeight: 1.4 },
+  '& .MuiBox-root': { display: 'none' },
+};
+
+interface Props {
+  type: AgreementRole;
   title: string;
   subtitle: string;
 }
-function ContractsTable({ type, title, subtitle }: Readonly<IContractsTable>) {
-  const [pageSize, setPageSize] = useState<number>(10);
+
+// Contract agreements of the company's connector on one side (GET /agreements?role=). Providers retire
+// agreements on their data; consumers see their running negotiations and can terminate them.
+export default function ContractsTable({ type, title, subtitle }: Readonly<Props>) {
   const { t } = useTranslation();
-  const dispatch = useAppDispatch();
-  const pageType = `pages.${USER_TYPE_SWITCH[type]}`; // to avoid nested template literals
-
-  const renderContractAgreementStatus = (params: GridRenderCellParams) => (
-    <Typography color={STATUS_COLOR_MAPPING[params.value]} variant="body2">
-      {capitalize(params.value)}
-    </Typography>
-  );
-
-  const { isLoading, data, isFetching, isSuccess, refetch } = useGetContractsQuery({
-    type: type,
-    params: {
-      offset: 0,
-      maxLimit: MAX_CONTRACTS_AGREEMENTS,
-    },
+  const { data, isFetching, refetch } = useGetAgreementsQuery(type);
+  const { data: negotiations, isFetching: loadingNegotiations } = useGetNegotiationsQuery(undefined, {
+    skip: type !== 'consumer',
   });
-
-  const [deleteContract, { isLoading: isDeleting }] = useDeleteContractMutation({});
-
-  useEffect(() => {
-    dispatch(setPageLoading(isLoading));
-  }, [dispatch, isLoading, isDeleting]);
+  const [retire] = useRetireAgreementMutation();
+  const [terminate] = useTerminateNegotiationMutation();
+  const running = (negotiations?.items ?? []).filter(n => !FINAL.includes(n.state));
 
   const columns: GridColDef[] = [
+    { field: 'agreementId', headerName: t('content.contracts.agreementId'), minWidth: 220, flex: 1.5, sortable: false },
+    { field: 'assetId', headerName: t('content.contracts.assetId'), minWidth: 200, flex: 1.3, sortable: false },
     {
-      field: 'assetId',
-      flex: 1,
-      headerName: t('content.contractHistory.columns.assetId'),
-      valueGetter: ({ row }) => row?.contractAgreementInfo?.assetId,
-      valueFormatter: ({ value }) => value?.assetId,
+      field: 'partner',
+      headerName: t(`content.contracts.partner.${type}`),
+      minWidth: 180,
+      flex: 1.2,
+      sortable: false,
+      valueGetter: ({ row }) => row.partner.name ?? row.partner.bpn ?? row.partner.did ?? '',
+    },
+    {
+      field: 'policy',
+      headerName: t('content.contracts.usagePolicy'),
+      minWidth: 220,
+      flex: 2,
+      sortable: false,
       renderCell: ({ row }) => (
-        <Tooltips tooltipPlacement="top-start" tooltipArrow={false} tooltipText={row?.contractAgreementInfo?.assetId}>
-          <span>{handleBlankCellValues(row?.contractAgreementInfo?.assetId)}</span>
+        <Tooltips tooltipPlacement="bottom-start" tooltipText={usageSummary(row.policy)}>
+          <span>{usageSummary(row.policy)}</span>
         </Tooltips>
       ),
     },
     {
-      field: 'counterPartyAddress',
+      field: 'signedAt',
+      headerName: t('content.contracts.signedAt'),
+      minWidth: 180,
       flex: 1,
-      minWidth: 250,
-      headerName: `${t(pageType)} ${t('content.contractHistory.columns.counterPartyAddress')}`,
+      sortable: false,
+      valueGetter: ({ row }) => (row.signedAt ? formatDate(row.signedAt) : ''),
+    },
+    {
+      field: 'retired',
+      headerName: t('content.contracts.state'),
+      minWidth: 120,
+      sortable: false,
       renderCell: ({ row }) => (
-        <Tooltips
-          tooltipPlacement="top-start"
-          tooltipArrow={false}
-          tooltipText={handleBlankCellValues(row.counterPartyAddress)}
-        >
-          <span>{handleBlankCellValues(row.counterPartyAddress)}</span>
+        <Tooltips tooltipPlacement="bottom" tooltipText={row.retireReason ?? ''}>
+          <Typography variant="body2" color={row.retired ? 'error.main' : 'success.main'}>
+            {t(row.retired ? 'content.contracts.retired' : 'content.contracts.active')}
+          </Typography>
         </Tooltips>
       ),
-    },
-    {
-      field: 'contractSigningDate',
-      flex: 1,
-      headerName: t('content.contractHistory.columns.contractSigningDate'),
-      sortingOrder: ['asc', 'desc'],
-      sortComparator: (v1, v2, param1: GridValidRowModel, param2: GridValidRowModel) => param2.id - param1.id,
-      valueGetter: ({ row }) => convertEpochToDate(row.contractAgreementInfo?.contractSigningDate),
-      valueFormatter: ({ value }) => convertEpochToDate(value?.contractSigningDate),
-      renderCell: ({ row }) =>
-        row.contractAgreementInfo?.contractSigningDate ? (
-          <Tooltips
-            tooltipPlacement="top"
-            tooltipText={convertEpochToDate(row.contractAgreementInfo?.contractSigningDate)}
-          >
-            <span>{convertEpochToDate(row.contractAgreementInfo?.contractSigningDate)}</span>
-          </Tooltips>
-        ) : (
-          '-'
-        ),
-    },
-    {
-      field: 'state',
-      maxWidth: 200,
-      headerName: t('content.contractHistory.columns.state'),
-      renderCell: renderContractAgreementStatus,
     },
   ];
+  if (type === 'provider')
+    columns.push({
+      field: 'actions',
+      headerName: '',
+      minWidth: 80,
+      sortable: false,
+      align: 'center',
+      renderCell: ({ row }) =>
+        row.retired ? null : (
+          <Tooltips tooltipPlacement="bottom" tooltipText={t('content.contracts.retire')}>
+            <span>
+              <IconButton aria-label="retire" size="small" onClick={() => retire(row.agreementId)}>
+                <CancelIcon color="error" fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltips>
+        ),
+    });
 
-  const actionCol: GridColDef[] = [
+  const negotiationColumns: GridColDef[] = [
+    { field: 'assetId', headerName: t('content.contracts.assetId'), minWidth: 220, flex: 1.5, sortable: false },
+    {
+      field: 'partnerBpn',
+      headerName: t('content.contracts.partner.consumer'),
+      minWidth: 160,
+      flex: 1,
+      sortable: false,
+    },
+    { field: 'state', headerName: t('content.contracts.state'), minWidth: 140, flex: 1, sortable: false },
+    {
+      field: 'createdAt',
+      headerName: t('content.contracts.startedAt'),
+      minWidth: 180,
+      flex: 1,
+      sortable: false,
+      valueGetter: ({ row }) => formatDate(row.createdAt),
+    },
     {
       field: 'actions',
       headerName: '',
-      flex: 1,
-      maxWidth: 80,
+      minWidth: 80,
       sortable: false,
-      disableExport: true,
-      renderCell: ({ row }) => {
-        const checkState = CONTRACT_STATES.some(e => e === row.state);
-        if (!checkState) {
-          return (
-            <Tooltips tooltipPlacement="bottom" tooltipText={t('button.declineContract')}>
-              <span>
-                <IconButton
-                  aria-label="delete"
-                  size="small"
-                  onClick={() => deleteContract({ negotiationId: row.negotiationId, type })}
-                  sx={{ mr: 2 }}
-                >
-                  <CancelIcon color="action" fontSize="small" />
-                </IconButton>
-              </span>
-            </Tooltips>
-          );
-        }
-      },
+      align: 'center',
+      renderCell: ({ row }) => (
+        <Tooltips tooltipPlacement="bottom" tooltipText={t('content.contracts.terminate')}>
+          <span>
+            <IconButton aria-label="terminate" size="small" onClick={() => terminate(row.id)}>
+              <CancelIcon color="error" fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltips>
+      ),
     },
   ];
 
-  if (isSuccess) {
-    return (
+  return (
+    <>
       <Grid container spacing={2} alignItems="center">
         <Grid item xs={9}>
-          <Typography variant="h3">{title}</Typography>
-          <Typography variant="body1" mt={1}>
-            {subtitle}
+          <Typography variant="h3" mb={1}>
+            {title}
           </Typography>
+          <Typography variant="body1">{subtitle}</Typography>
         </Grid>
-        <Grid item xs={3} display={'flex'} justifyContent={'flex-end'}>
+        <Grid item xs={3} display="flex" justifyContent="flex-end">
           <LoadingButton
             size="small"
             variant="contained"
@@ -171,46 +180,47 @@ function ContractsTable({ type, title, subtitle }: Readonly<IContractsTable>) {
             loading={isFetching}
           />
         </Grid>
-        <Grid item xs={12}>
-          <Box sx={{ height: 'auto', overflow: 'auto', width: '100%' }}>
-            <Typography variant="body1" maxWidth={900} mb={2}>
-              {t('content.common.ownConnector')} {data.connector}
-            </Typography>
-            <DataGrid
-              autoHeight
-              getRowId={row => row.id}
-              rows={data.contracts}
-              columns={type === 'provider' ? [...columns, ...actionCol] : columns}
-              loading={isFetching}
-              pagination
-              pageSize={pageSize}
-              onPageSizeChange={setPageSize}
-              rowsPerPageOptions={[10, 25, 50, 100]}
-              components={{
-                Toolbar: GridToolbar,
-                LoadingOverlay: LinearProgress,
-                NoRowsOverlay: () => NoDataPlaceholder('content.common.noData'),
-                NoResultsOverlay: () => NoDataPlaceholder('content.common.noResults'),
-              }}
-              disableColumnMenu
-              disableColumnSelector
-              disableDensitySelector
-              disableSelectionOnClick
-              disableColumnFilter
-              sx={{
-                '& .MuiDataGrid-columnHeaderTitle': {
-                  textOverflow: 'clip',
-                  whiteSpace: 'break-spaces !important',
-                  maxHeight: 'none !important',
-                  lineHeight: 1.4,
-                },
-              }}
-            />
-          </Box>
-        </Grid>
       </Grid>
-    );
-  } else return null;
+      <Box sx={{ mt: 4 }} data-testid="agreements">
+        <DataGrid
+          autoHeight
+          loading={isFetching}
+          rows={data?.items ?? []}
+          getRowId={row => row.agreementId}
+          columns={columns}
+          disableColumnMenu
+          disableSelectionOnClick
+          rowsPerPageOptions={[10, 25, 50, 100]}
+          initialState={{ pagination: { pageSize: 10 } }}
+          components={{
+            LoadingOverlay: LinearProgress,
+            NoRowsOverlay: () => NoDataPlaceholder('content.common.noData'),
+          }}
+          sx={gridSx}
+        />
+      </Box>
+      {type === 'consumer' && (
+        <Box sx={{ mt: 5 }} data-testid="negotiations">
+          <Typography variant="h5" mb={2}>
+            {t('content.contracts.runningNegotiations')}
+          </Typography>
+          <DataGrid
+            autoHeight
+            loading={loadingNegotiations}
+            rows={running}
+            getRowId={row => row.id}
+            columns={negotiationColumns}
+            disableColumnMenu
+            disableSelectionOnClick
+            hideFooter={running.length <= 10}
+            components={{
+              LoadingOverlay: LinearProgress,
+              NoRowsOverlay: () => NoDataPlaceholder('content.contracts.noRunning'),
+            }}
+            sx={gridSx}
+          />
+        </Box>
+      )}
+    </>
+  );
 }
-
-export default ContractsTable;

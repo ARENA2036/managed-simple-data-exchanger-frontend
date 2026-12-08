@@ -25,7 +25,6 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { apiSlice } from './app/apiSlice';
 import appSlice from './app/slice';
-import consumerSlice from './consumer/slice';
 import notificationSlice from './notification/slice';
 import submodelSlice from './provider/submodels/slice';
 import uploadFileSlice from './provider/upload/slice';
@@ -33,7 +32,6 @@ import uploadFileSlice from './provider/upload/slice';
 export const reducers = {
   appSlice: appSlice,
   uploadFileSlice: uploadFileSlice,
-  consumerSlice: consumerSlice,
   notificationSlice: notificationSlice,
   submodelSlice: submodelSlice,
   [apiSlice.reducerPath]: apiSlice.reducer,

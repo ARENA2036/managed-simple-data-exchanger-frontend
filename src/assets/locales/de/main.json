@@ -189,6 +189,24 @@
         "failed": "Fehlgeschlagen"
       }
     },
+    "contracts": {
+      "agreementId": "Vertrags-ID",
+      "assetId": "Asset-ID",
+      "partner": {
+        "provider": "Konsument",
+        "consumer": "Anbieter"
+      },
+      "usagePolicy": "Nutzungsrichtlinie",
+      "signedAt": "Unterzeichnet",
+      "state": "Status",
+      "active": "Aktiv",
+      "retired": "Beendet",
+      "retire": "Vertrag beenden (stoppt die Nutzung Ihrer Daten)",
+      "terminate": "Verhandlung abbrechen",
+      "runningNegotiations": "Laufende Verhandlungen",
+      "noRunning": "Keine laufende Verhandlung",
+      "startedAt": "Gestartet"
+    },
     "contractHistory": {
       "title": "Empfängerseitige Verträge",
       "description": "Dies ist eine Übersicht der Datenaustauschverträge zwischen ihrer Organisation und anderen Catena-X Mitgliedsunternehmen. Hierbei geht es um den Empfang bzw. Konsum von Daten durch ihre Organisation.",
@@ -282,6 +300,8 @@
     "declineContract": "Vertrag ablehnen"
   },
   "alerts": {
+    "contractRetired": "Vertrag beendet",
+    "negotiationTerminated": "Verhandlung abgebrochen",
     "invalidFile": "Ungültiges Dateiformat!",
     "largeFile": "Dateigröße ist zu groß!!",
     "uploadSuccess": "Hochladen abgeschlossen!",

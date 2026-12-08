@@ -64,52 +64,6 @@ class ConsumerService extends HttpService {
   public async getTransferData(id: string) {
     return this.instance.get<Blob>(`/transfers/${id}/data`, { responseType: 'blob' });
   }
-
-  public async fetchConsumerDataOffers(params: unknown) {
-    const res = await this.instance({
-      method: 'GET',
-      url: '/query-data-offers',
-      params,
-    });
-    return res;
-  }
-
-  public async subscribeToOffersAndDownload(offers: unknown) {
-    const res = await this.instance({
-      method: 'POST',
-      url: '/subscribe-download-data-offers',
-      responseType: 'blob',
-      data: offers,
-    });
-    return res;
-  }
-
-  // Get company name by free text
-  public async searchLegalEntities(searchStr: string) {
-    const res = await this.instance({
-      method: 'GET',
-      url: `/legal-entities?searchText=${searchStr}&page=0&size=40`,
-    });
-    return res.data;
-  }
-
-  // Get connectors by bpn number
-  public async searchConnectorByBPN(payload: string[]) {
-    const res = await this.instance({
-      method: 'POST',
-      url: '/connectors-discovery',
-      data: payload,
-    });
-    return res.data;
-  }
-
-  public async getContractAgreementsList(type: string, offSet: number, maxLimit: number) {
-    const res = await this.instance({
-      method: 'GET',
-      url: `/contract-agreements?type=${type}&offset=${offSet}&limit=${maxLimit}`,
-    });
-    return res;
-  }
 }
 
 export default ConsumerService;

@@ -192,6 +192,24 @@
         "failed": "Failed"
       }
     },
+    "contracts": {
+      "agreementId": "Agreement ID",
+      "assetId": "Asset ID",
+      "partner": {
+        "provider": "Consumer",
+        "consumer": "Provider"
+      },
+      "usagePolicy": "Usage policy",
+      "signedAt": "Signed",
+      "state": "Status",
+      "active": "Active",
+      "retired": "Retired",
+      "retire": "Retire agreement (stops the use of your data)",
+      "terminate": "Terminate negotiation",
+      "runningNegotiations": "Negotiations in progress",
+      "noRunning": "No negotiation in progress",
+      "startedAt": "Started"
+    },
     "contractHistory": {
       "title": "Data consumer contracts",
       "description": "This is an overview of the data exchange contracts your organization has with other Catena-X members to receive & consume data from them.",
@@ -285,6 +303,8 @@
     "declineContract": "Decline Contract"
   },
   "alerts": {
+    "contractRetired": "Agreement retired",
+    "negotiationTerminated": "Negotiation terminated",
     "invalidFile": "Invalid file format!",
     "largeFile": "File size is too large!",
     "uploadSuccess": "Upload completed!",

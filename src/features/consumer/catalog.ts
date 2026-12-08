@@ -47,10 +47,12 @@ export interface IPartnerCatalog {
 export interface INegotiation {
   id: string;
   partnerDid: string;
+  partnerBpn: string | null;
   assetId: string;
   state: string; // EDC states, FINALIZED with an agreementId or TERMINATED
   agreementId: string | null;
   errorDetail: string | null;
+  createdAt: string;
 }
 
 export interface ITransfer {

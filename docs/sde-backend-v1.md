@@ -14,7 +14,7 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 | 3 | Upload history: jobs and their rows, delete, download of the original | done |
 | 4 | Policies: partner DIDs, policy templates; the Policy Hub page goes | done |
 | 5 | Consumer: partner search, catalog, negotiation and transfer or consume job, downloads | done (catalog flow) |
-| 6 | Contracts: agreements, terminate, retire | |
+| 6 | Contracts: agreements, terminate, retire | done |
 | 7 | Optional: admin view for tenants and the audit log | |
 
 ## Endpoint map
@@ -86,3 +86,10 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 - **Fetching.** For each selected offer the page runs the consumer flow on the backend: `POST /negotiations` (asset and offer), polling `GET /negotiations/{id}` every 2 s until there is an `agreementId`, then `POST /transfers`, polling `GET /transfers/{id}` until `edrAvailable`, then `GET /transfers/{id}/data`, saved as a file named after the asset. The status column shows each step, or the reason it failed (terminated negotiation, no answer within two minutes). Offers are fetched in parallel.
 - **Not yet in the UI:** the lookup of twins by asset IDs (`POST /consume/submodels`, a job) with its download history (`GET /downloads`); the catalog flow covers the old subscribe-and-download.
 - The old consumer Redux state, `ConsumerService` methods and offer dialogs are still used by the contracts pages; Step 6 replaces those and removes them.
+
+## Step 6 in detail
+
+- **Agreements.** Both contracts pages use `GET /agreements?role=provider|consumer` (up to 500, paged in the browser; the backend reads them from the own connector and gives no total). Columns: agreement ID, asset ID, the partner (name, else BPN or DID), the usage policy in one line, signing time and status (Active, or Retired with the reason as tooltip).
+- **Retire (provider).** `POST /agreements/{id}/retire` stops the use of an agreement on the company's data; it replaces the old cancel. Retired agreements stay listed.
+- **Terminate (consumer).** The consumer page lists negotiations not yet `FINALIZED` or `TERMINATED` (`GET /negotiations`) with a terminate button (`POST /negotiations/{id}/terminate`); it replaces the old decline.
+- Removed: `features/consumer/{apiSlice,slice,types}.ts`, the old `ConsumerService` calls (`/query-data-offers`, `/subscribe-download-data-offers`, `/legal-entities`, `/connectors-discovery`, `/contract-agreements`), `components/dialogs/{OfferDetailsDialog,ConfirmTermsDialog,UsagePolicies}.tsx`, `helpers/ConsumerOfferHelper.tsx` and their tests.
