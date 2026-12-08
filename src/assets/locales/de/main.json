@@ -167,27 +167,26 @@
       "rules3": "Lassen Sie optionale Felder leer; Pflichtfelder (true) müssen in jeder Zeile gefüllt sein."
     },
     "consumeData": {
-      "description": "Entdecken sie die Datenangebote bzw. Datenkataloge anderer Catena-X Mitgliedsunternehmen. Sie können interessante Datenangebote auswählen und abonnieren.",
-      "selectType": "Art der Suche",
+      "description": "Suchen Sie einen Partner nach Name, BPN oder DID, um seine Datenangebote über Ihren Connector zu lesen. Wählen Sie Angebote aus und rufen Sie sie ab: SDE verhandelt die Nutzungsrichtlinie jedes Angebots, startet die Übertragung und lädt die Daten herunter.",
       "searchCompany": "Suche nach Firmennamen",
       "searchPlaceholder": "Geben Sie mindestens 3 Buchstaben ein",
       "noCompany": "Kein Unternehmen gefunden",
-      "selectConnectors": "Connector auswählen",
-      "noConnectors": "Keine Anschlüsse gefunden",
-      "enterBPN": "Eingabe Business Partner Number",
-      "enterURL": "Eingabe Connector URL",
-      "selectTypeValues": {
-        "company": "Firmenname",
-        "bpn": "Business Partner Number",
-        "url": "Connector URL"
-      },
       "columns": {
         "title": "Titel",
         "assetId": "Asset ID",
-        "created": "erstellt am",
-        "sematicVersion": "Sematic Version",
-        "publisher": "Publisher",
-        "description": "Beschreibung"
+        "usagePolicy": "Nutzungsrichtlinie",
+        "state": "Status"
+      },
+      "fetchSelected": "Ausgewählte Daten abrufen",
+      "catalogOf": "Katalog von {{did}} ({{endpoint}})",
+      "noOffers": "Dieser Partner bietet Ihrem Unternehmen keine Daten an.",
+      "timeout": "keine rechtzeitige Antwort vom Connector",
+      "steps": {
+        "negotiating": "Wird verhandelt…",
+        "transferring": "Wird übertragen…",
+        "downloading": "Wird heruntergeladen…",
+        "done": "Heruntergeladen",
+        "failed": "Fehlgeschlagen"
       }
     },
     "contractHistory": {

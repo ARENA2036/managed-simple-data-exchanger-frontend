@@ -170,27 +170,26 @@
       "rules3": "Leave optional fields empty; mandatory fields (true) must be filled in every row."
     },
     "consumeData": {
-      "description": "Discover the data offer catalog of other Catena-X member companies. You can select an interesting offer and subscribe to it.",
-      "selectType": "Select search type",
+      "description": "Find a partner by name, BPN or DID to read its data offers through your connector. Select offers and fetch them: SDE negotiates each offer's usage policy, starts the transfer and downloads the data.",
       "searchCompany": "Search company name",
       "searchPlaceholder": "Enter min. 3 characters",
       "noCompany": "No company found",
-      "selectConnectors": "Select connectors",
-      "noConnectors": "No connectors found",
-      "enterBPN": "Enter Business Partner Number",
-      "enterURL": "Enter connector URL",
-      "selectTypeValues": {
-        "company": "Company Name",
-        "bpn": "Business Partner Number",
-        "url": "Connector URL"
-      },
       "columns": {
         "title": "Title",
         "assetId": "Asset ID",
-        "created": "Created On",
-        "sematicVersion": "Sematic Version",
-        "publisher": "Publisher",
-        "description": "Description"
+        "usagePolicy": "Usage policy",
+        "state": "Status"
+      },
+      "fetchSelected": "Fetch selected data",
+      "catalogOf": "Catalog of {{did}} ({{endpoint}})",
+      "noOffers": "This partner offers no data to your company.",
+      "timeout": "no answer from the connector in time",
+      "steps": {
+        "negotiating": "Negotiating…",
+        "transferring": "Transferring…",
+        "downloading": "Downloading…",
+        "done": "Downloaded",
+        "failed": "Failed"
       }
     },
     "contractHistory": {

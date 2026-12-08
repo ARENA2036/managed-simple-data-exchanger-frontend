@@ -13,7 +13,7 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 | 2b | File mode: publish any file as-is (PDF, ...) with a title | |
 | 3 | Upload history: jobs and their rows, delete, download of the original | done |
 | 4 | Policies: partner DIDs, policy templates; the Policy Hub page goes | done |
-| 5 | Consumer: partner search, catalog, negotiation and transfer or consume job, downloads | |
+| 5 | Consumer: partner search, catalog, negotiation and transfer or consume job, downloads | done (catalog flow) |
 | 6 | Contracts: agreements, terminate, retire | |
 | 7 | Optional: admin view for tenants and the audit log | |
 
@@ -78,3 +78,11 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 - **Errors.** Create and change answer 422 with `errors[{path, message}]` against the profile (e.g. "a usage permission needs at least 2 constraints"); the dialog lists them. A name already used or a policy still used by offers answers 409; the message is shown.
 - **Roles.** Providers see the policies; only `tenant_admin` gets Add, Edit and Delete (the backend enforces the same).
 - Removed: `pages/PolicyHub.tsx`, `components/policies/{AddEditPolicy,PolicySelection,ValidateBpn,FormLabelDescription}.tsx`, `models/Polices.models.tsx`, `constants/policies.ts`, the policy Redux slice and thunks, and the old dialog test in `App.test.tsx`.
+
+## Step 5 in detail
+
+- **Partner.** One search box (name, BPN or DID, from 3 characters) on `GET /partners?q=`; the old choice of search type, the BPN field, the connector URL and the connector discovery are gone: the backend resolves the partner's DSP endpoint from its DID.
+- **Catalog.** `GET /partners/{did}/catalog` reads the partner's catalog over DSP 2025-1 through the company's own connector. The table shows the title (or the model name from the semantic ID), the asset ID and the usage policy of the first offer in one line.
+- **Fetching.** For each selected offer the page runs the consumer flow on the backend: `POST /negotiations` (asset and offer), polling `GET /negotiations/{id}` every 2 s until there is an `agreementId`, then `POST /transfers`, polling `GET /transfers/{id}` until `edrAvailable`, then `GET /transfers/{id}/data`, saved as a file named after the asset. The status column shows each step, or the reason it failed (terminated negotiation, no answer within two minutes). Offers are fetched in parallel.
+- **Not yet in the UI:** the lookup of twins by asset IDs (`POST /consume/submodels`, a job) with its download history (`GET /downloads`); the catalog flow covers the old subscribe-and-download.
+- The old consumer Redux state, `ConsumerService` methods and offer dialogs are still used by the contracts pages; Step 6 replaces those and removes them.

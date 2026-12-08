@@ -19,620 +19,222 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogHeader,
-  Input,
-  LoadingButton,
-  SelectList,
-  Typography,
-} from '@arena2036/portal-shared-components-arena-x';
-import { Autocomplete, Box, Grid, LinearProgress } from '@mui/material';
-import {
-  DataGrid,
-  GridColDef,
-  GridSelectionModel,
-  GridToolbar,
-  GridValidRowModel,
-  GridValueGetterParams,
-} from '@mui/x-data-grid';
-import { debounce, isEmpty, isEqual, map, pick } from 'lodash';
-import React, { ChangeEvent, useEffect, useState } from 'react';
+
+import { Button, Typography } from '@arena2036/portal-shared-components-arena-x';
+import { Autocomplete, Box, Grid, LinearProgress, TextField } from '@mui/material';
+import { DataGrid, GridColDef, GridSelectionModel } from '@mui/x-data-grid';
+import saveAs from 'file-saver';
+import { debounce } from 'lodash';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { v4 as uuid } from 'uuid';
 
-import ConfirmTermsDialog from '../components/dialogs/ConfirmTermsDialog';
-import OfferDetailsDialog from '../components/dialogs/OfferDetailsDialog';
 import NoDataPlaceholder from '../components/NoDataPlaceholder';
-import Permissions from '../components/Permissions';
-import { useGetOfferPolicyDetailsMutation } from '../features/consumer/apiSlice';
-import {
-  setContractOffers,
-  setFilterCompanyOptionsLoading,
-  setFilterCompanyOptions,
-  setFilterConnectors,
-  setFilterProviderUrl,
-  setFilterSelectedBPN,
-  setFilterSelectedConnector,
-  setIsMultipleContractSubscription,
-  setOffersLoading,
-  setOpenOfferConfirmDialog,
-  setOpenOfferDetailsDialog,
-  setSearchFilterByType,
-  setSelectedFilterCompanyOption,
-  setSelectedOffer,
-  setSelectedOffersList,
-} from '../features/consumer/slice';
-import {
-  IConnectorResponse,
-  IConsumerDataOffers,
-  ILegalEntityContent,
-  IntConnectorItem,
-  IntOption,
-} from '../features/consumer/types';
-import { setSnackbarMessage } from '../features/notification/slice';
-import { useAppDispatch, useAppSelector } from '../features/store';
-import { handleBlankCellValues, MAX_CONTRACTS_AGREEMENTS } from '../helpers/ConsumerOfferHelper';
+import { ICatalogDataset, IFetchState, IPartnerCatalog } from '../features/consumer/catalog';
+import { IPartner } from '../features/provider/policies/types';
+import { dataFileName, semanticName, usageSummary } from '../helpers/ConsumerHelper';
 import ConsumerService from '../services/ConsumerService';
+import ProviderService from '../services/ProviderService';
 
-const ITEMS: IntConnectorItem[] = [
-  {
-    id: 1,
-    title: 'Company Name',
-    value: 'company',
-  },
-  {
-    id: 2,
-    title: 'Business Partner Number',
-    value: 'bpn',
-  },
-  {
-    id: 3,
-    title: 'Connector URL',
-    value: 'url',
-  },
-];
+const POLL_MS = 2000;
+const MAX_POLLS = 60; // two minutes per negotiation or transfer
+const ENDED = ['TERMINATED', 'TERMINATING', 'DEPROVISIONED'];
 
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+// Consume data: find a partner, read its catalog through the own connector, and fetch offers.
+// Per offer: negotiate the usage policy, start a transfer once the agreement exists, download the data.
 export default function ConsumeData() {
-  const {
-    contractOffers,
-    offersLoading,
-    selectedOffer,
-    selectedOffersList,
-    isMultipleContractSubscription,
-    searchFilterByType,
-    filterProviderUrl,
-    filterCompanyOptions,
-    filterCompanyOptionsLoading,
-    filterConnectors,
-    filterSelectedConnector,
-    filterSelectedBPN,
-    openOfferDetailsDialog,
-  } = useAppSelector(state => state.consumerSlice);
-  const [offerSubLoading, setOfferSubLoading] = useState(false);
-  const [pageSize, setPageSize] = useState<number>(10);
-  const [selectionModel, setSelectionModel] = React.useState<GridSelectionModel>([]);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [conKey, setConKey] = useState(uuid());
-  const [bpnError, setBpnError] = useState(false);
-
-  const dispatch = useAppDispatch();
   const { t } = useTranslation();
+  const [options, setOptions] = useState<IPartner[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [partner, setPartner] = useState<IPartner | null>(null);
+  const [catalog, setCatalog] = useState<IPartnerCatalog | null>(null);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const [selection, setSelection] = useState<GridSelectionModel>([]);
+  const [progress, setProgress] = useState<Record<string, IFetchState>>({});
 
-  const [getPolicyDetails] = useGetOfferPolicyDetailsMutation();
+  const search = useMemo(
+    () =>
+      debounce((q: string) => {
+        if (q.trim().length < 3) return setOptions([]);
+        setSearching(true);
+        ProviderService.getInstance()
+          .searchPartners(q.trim())
+          .then(setOptions)
+          .catch(() => setOptions([]))
+          .finally(() => setSearching(false));
+      }, 400),
+    [],
+  );
+
+  const loadCatalog = async (chosen: IPartner | null) => {
+    setPartner(chosen);
+    setCatalog(null);
+    setSelection([]);
+    setProgress({});
+    if (!chosen) return;
+    setLoadingCatalog(true);
+    try {
+      setCatalog(await ConsumerService.getInstance().getCatalog(chosen.did));
+    } catch {
+      // the error is shown by the HTTP service
+    } finally {
+      setLoadingCatalog(false);
+    }
+  };
+
+  const mark = (assetId: string, state: IFetchState) => setProgress(prev => ({ ...prev, [assetId]: state }));
+
+  // negotiation -> agreement -> transfer -> EDR -> data, polling the backend in between
+  const fetchData = async (dataset: ICatalogDataset) => {
+    if (!partner) return;
+    const service = ConsumerService.getInstance();
+    try {
+      mark(dataset.assetId, { step: 'negotiating' });
+      let negotiation = await service.negotiate(partner.did, dataset.assetId, dataset.offers[0].offerId);
+      for (let i = 0; !negotiation.agreementId && i < MAX_POLLS; i++) {
+        if (ENDED.includes(negotiation.state)) throw new Error(negotiation.errorDetail ?? negotiation.state);
+        await sleep(POLL_MS);
+        negotiation = await service.getNegotiation(negotiation.id);
+      }
+      if (!negotiation.agreementId) throw new Error(t('content.consumeData.timeout'));
+      mark(dataset.assetId, { step: 'transferring', detail: negotiation.agreementId });
+      let transfer = await service.startTransfer(negotiation.agreementId);
+      for (let i = 0; !transfer.edrAvailable && i < MAX_POLLS; i++) {
+        if (ENDED.includes(transfer.state)) throw new Error(transfer.errorDetail ?? transfer.state);
+        await sleep(POLL_MS);
+        transfer = await service.getTransfer(transfer.id);
+      }
+      if (!transfer.edrAvailable) throw new Error(t('content.consumeData.timeout'));
+      mark(dataset.assetId, { step: 'downloading' });
+      const { data, headers } = await service.getTransferData(transfer.id);
+      saveAs(data, dataFileName(dataset, headers['content-type']));
+      mark(dataset.assetId, { step: 'done', detail: negotiation.agreementId });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : (error as { data?: { detail?: string } })?.data?.detail;
+      mark(dataset.assetId, { step: 'failed', detail });
+    }
+  };
+
+  const fetchSelected = () =>
+    Promise.all((catalog?.datasets ?? []).filter(d => selection.includes(d.assetId) && d.offers.length).map(fetchData));
 
   const columns: GridColDef[] = [
     {
       field: 'title',
-      flex: 1,
       headerName: t('content.consumeData.columns.title'),
-    },
-    {
-      field: 'publisher',
-      flex: 1,
-      headerName: t('content.consumeData.columns.publisher'),
+      minWidth: 180,
+      flex: 1.2,
+      sortable: false,
+      valueGetter: ({ row }) => row.title ?? semanticName(row.semanticId),
     },
     {
       field: 'assetId',
-      flex: 1,
       headerName: t('content.consumeData.columns.assetId'),
+      minWidth: 200,
+      flex: 1.5,
+      sortable: false,
     },
     {
-      field: 'sematicVersion',
-      flex: 1,
-      headerName: t('content.consumeData.columns.sematicVersion'),
+      field: 'usage',
+      headerName: t('content.consumeData.columns.usagePolicy'),
+      minWidth: 260,
+      flex: 2.5,
+      sortable: false,
+      valueGetter: ({ row }) => usageSummary(row.offers[0]?.usagePolicy),
     },
     {
-      field: 'description',
+      field: 'state',
+      headerName: t('content.consumeData.columns.state'),
+      minWidth: 170,
       flex: 1,
-      editable: false,
-      headerName: t('content.consumeData.columns.description'),
-      valueGetter: (params: GridValueGetterParams) => handleBlankCellValues(params.row.description),
+      sortable: false,
+      valueGetter: ({ row }) => {
+        const state = progress[row.assetId];
+        if (!state) return '';
+        const label = t(`content.consumeData.steps.${state.step}`);
+        return state.step === 'failed' && state.detail ? `${label}: ${state.detail}` : label;
+      },
     },
   ];
 
-  const toggleDialog = (flag: boolean) => {
-    dispatch(setOpenOfferDetailsDialog(flag));
-    if (flag === false) {
-      dispatch(setSelectedOffer(null));
-    }
-  };
-
-  const preparePayload = () => {
-    const selectedList = isMultipleContractSubscription ? selectedOffersList : [selectedOffer];
-    const offersList = selectedList.map((offer: any) => ({
-      connectorId: offer.connectorId,
-      connectorOfferUrl: offer.connectorOfferUrl,
-      offerId: offer.offerId || '',
-      assetId: offer.assetId || '',
-      policyId: offer.policyId || '',
-      hasPolicy: offer.hasPolicy || '',
-    }));
-    return {
-      offers: offersList,
-      usage_policies: selectedList[0].policy.Usage,
-      downloadDataAs: 'zip',
-      
-    };
-  };
-
-  const handleConfirmTermDialog = async () => {
-    try {
-      setOfferSubLoading(true);
-
-      const handleSuccess = () => {
-        dispatch(setOpenOfferDetailsDialog(false));
-        dispatch(setOpenOfferConfirmDialog(false));
-        dispatch(setIsMultipleContractSubscription(false));
-        dispatch(setSelectedOffer(null));
-        dispatch(setSelectedOffersList([]));
-        setSelectionModel([]);
-      };
-
-      const response = await ConsumerService.getInstance().subscribeToOffersAndDownload(preparePayload());
-
-      if (response && response.status === 200) {
-
-        const downloadUrl = window.URL.createObjectURL(response.data);
-        const downloadLink = document.createElement('a');
-        downloadLink.href = downloadUrl;
-        downloadLink.download = 'data-offers.zip';
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-        window.URL.revokeObjectURL(downloadUrl);
-
-        dispatch(setSnackbarMessage({ message: 'alerts.subscriptionSuccess', type: 'success' }));
-        handleSuccess();
-      } else {
-        dispatch(setSnackbarMessage({ message: 'alerts.downloadOffersFailed', type: 'error' }));
-      }
-    } catch (e) {
-      console.log(e);
-    } finally {
-      setOfferSubLoading(false);
-    }
-  };
-
-  const fetchConsumerDataOffers = async () => {
-    try {
-      let providerUrl = '';
-      if (searchFilterByType.value === 'company' || searchFilterByType.value === 'bpn') {
-        providerUrl = filterSelectedConnector?.value || '';
-      } else {
-        providerUrl = filterProviderUrl;
-      }
-
-      if (!providerUrl) {
-        dispatch(setSnackbarMessage({ message: 'alerts.selectConnector', type: 'error' }));
-        return;
-      }
-
-      dispatch(setOffersLoading(true));
-
-
-      const params: Record<string, any> = {
-        providerUrl: providerUrl,
-        offset: 0,
-        maxLimit: MAX_CONTRACTS_AGREEMENTS
-      };
-     
-      if (filterSelectedBPN) {
-        params.bpnNumber = filterSelectedBPN;
-      }
-      else {
-        dispatch(setSnackbarMessage({ message: 'alerts.provideBpnOrCompany', type: 'error' }));
-        return;
-      }
-
-      const response = await ConsumerService.getInstance().fetchConsumerDataOffers(params);
-      dispatch(setContractOffers(response.data));
-    } catch (error) {
-      dispatch(setContractOffers([]));
-      dispatch(setSnackbarMessage({ message: 'alerts.fetchOffersFailed', type: 'error' }));
-    } finally {
-      dispatch(setOffersLoading(false));
-    }
-  };
-
-  const handleKeypress = async (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (['Enter', 'NumpadEnter'].includes(e.key)) {
-      await fetchConsumerDataOffers();
-    }
-  };
-  const [dialogOpen, setDialogOpen] = useState<boolean>(false);
-  const showAddDialog = () => {
-    setDialogOpen(prev => !prev);
-  };
-
-  const checkoutSelectedOffers = async (offers: IConsumerDataOffers[]) => {
-    try {
-      const extractedData = map(offers, item => pick(item, ['assetId', 'connectorOfferUrl', 'publisher']));
-      const offerDetails = await getPolicyDetails(extractedData).unwrap();
-      const mergeSelectedOffers: IConsumerDataOffers[] = offerDetails.map((policyOffer: IConsumerDataOffers) => ({
-        ...policyOffer,
-        ...offers.find((orgOffer: IConsumerDataOffers) => orgOffer.assetId === policyOffer.assetId),
-      }));
-      dispatch(setSelectedOffersList(mergeSelectedOffers));
-
-      if (offerDetails.length === 1) {
-        dispatch(setIsMultipleContractSubscription(false));
-        dispatch(setSelectedOffer(mergeSelectedOffers[0]));
-        toggleDialog(true);
-        return;
-      }
-
-      const usagePolicies: IConsumerDataOffers[] = offerDetails.map((offer: IConsumerDataOffers) =>
-        isEmpty(offer.policy.Usage) ? [] : offer.policy.Usage,
-      );
-      const isUsagePoliciesEqual = usagePolicies.every((item, index, array) => isEqual(item, array[0]));
-      if (isUsagePoliciesEqual) {
-        dispatch(setOpenOfferDetailsDialog(true));
-        dispatch(setIsMultipleContractSubscription(true));
-      } else {
-        dispatch(setOpenOfferDetailsDialog(false));
-        showAddDialog();
-        dispatch(setIsMultipleContractSubscription(false));
-      }
-    } catch (error) {
-      console.log('getPolicyDetails', error);
-    }
-  };
-
-  const onRowClick = (params: GridValidRowModel) => {
-    checkoutSelectedOffers([params.row]);
-  };
-
-  // get company name oninput change
-  const onChangeSearchInputValue = async (params: string) => {
-    const searchStr = params.toLowerCase();
-    if (searchStr.length > 2) {
-      if (open) setSearchOpen(true);
-      dispatch(setFilterCompanyOptions([]));
-      dispatch(setFilterSelectedConnector(null));
-      dispatch(setFilterCompanyOptionsLoading(true));
-      const res: [] = await ConsumerService.getInstance().searchLegalEntities(searchStr);
-      dispatch(setFilterCompanyOptionsLoading(false));
-      if (res.length > 0) {
-        const filterContent = res.map((item: ILegalEntityContent, index) => {
-          return {
-            _id: index,
-            bpn: item.bpn,
-            value: item.name,
-          };
-        });
-        dispatch(setFilterCompanyOptions(filterContent));
-      }
-    } else {
-      setSearchOpen(false);
-      dispatch(setFilterCompanyOptions([]));
-    }
-  };
-
-  // on change search type filter option
-  const handleSearchTypeChange = (value: any) => {
-    const selectedValue = value as IntConnectorItem;
-    dispatch(setSearchFilterByType(selectedValue));
-    dispatch(setSelectedFilterCompanyOption(null));
-    dispatch(setFilterProviderUrl(''));
-    dispatch(setFilterSelectedBPN(''));
-    dispatch(setFilterConnectors([]));
-    dispatch(setFilterSelectedConnector(null));
-    setConKey(uuid());
-  };
-
-  const getConnectorByBPN = async (bpn: string) => {
-    const payload = [];
-    payload.push(bpn);
-    dispatch(setFilterSelectedConnector(null));
-    dispatch(setFilterConnectors([]));
-    try {
-      const res = await ConsumerService.getInstance().searchConnectorByBPN(payload);
-      if (res.length) {
-        const resC: IConnectorResponse[] = res;
-        const connector = resC[0];
-        const optionConnectors = connector.connectorEndpoint.map((item, index) => {
-          return {
-            id: index,
-            value: item,
-            title: item,
-          };
-        });
-        dispatch(setFilterConnectors(optionConnectors));
-      } else {
-        dispatch(setSnackbarMessage({ message: 'alerts.noConnector', type: 'error' }));
-      }
-    } catch (e) {
-      console.log(e);
-    }
-  };
-
-  // on option selected of company dropdown
-  const onCompanyOptionChange = async (value: IntOption | string) => {
-    const payload = value as IntOption;
-    dispatch(setSelectedFilterCompanyOption(payload));
-    if (payload !== null) {
-      await getConnectorByBPN(payload.bpn);
-    }
-  };
-
-  const handleSelectionModel = (newSelectionModel: GridSelectionModel) => {
-    const selectedIDs = new Set(newSelectionModel);
-    const selectedRowData = contractOffers.filter((row: GridValidRowModel) => selectedIDs.has(row.id));
-    dispatch(setSelectedOffersList(selectedRowData));
-    setSelectionModel(newSelectionModel);
-  };
-
-  const init = () => {
-    dispatch(setContractOffers([]));
-    dispatch(setSelectedOffer(null));
-    dispatch(setSelectedOffersList([]));
-    setSelectionModel([]);
-    dispatch(setSearchFilterByType(ITEMS[0]));
-    dispatch(setSelectedFilterCompanyOption(null));
-    dispatch(setFilterCompanyOptions([]));
-    dispatch(setFilterProviderUrl(''));
-    dispatch(setFilterSelectedBPN(''));
-    dispatch(setFilterConnectors([]));
-    dispatch(setFilterSelectedConnector(null));
-  };
-
-  useEffect(() => {
-    init();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const handleBPNchange = (e: ChangeEvent<HTMLInputElement>) => {
-    const regex = /[a-zA-Z0-9]$/;
-    const { value } = e.target;
-    if (value === '' || regex.test(value)) {
-      dispatch(setFilterSelectedBPN(value));
-      if (value.length == 16) {
-        getConnectorByBPN(value);
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (filterSelectedBPN.length == 16 || filterSelectedBPN.length == 0) setBpnError(false);
-    else setBpnError(true);
-  }, [filterSelectedBPN]);
-
-  const renderOfferDialogs = (offerObj: IConsumerDataOffers, offerCount: number) => (
-    <>
-      <OfferDetailsDialog offerObj={offerObj} isMultiple={offerCount > 1} />
-      <ConfirmTermsDialog
-        offerObj={{
-          offers: offerCount > 0 ? [offerObj] : [],
-          provider: offerObj?.publisher || '',
-          offerCount: offerCount,
-        }}
-        isProgress={offerSubLoading}
-        handleConfirm={handleConfirmTermDialog}
-      />
-    </>
-  );
+  const busy = Object.values(progress).some(p => !['done', 'failed'].includes(p.step));
 
   return (
     <>
       <Typography variant="h3" mb={1}>
         {t('pages.consumeData')}
       </Typography>
-      <Typography variant="body1" mb={4} maxWidth={900}>
+      <Typography variant="body1" mb={3}>
         {t('content.consumeData.description')}
       </Typography>
-      <Grid container spacing={2} alignItems="end">
-        <Grid item xs={3}>
-          <SelectList
-            keyTitle="title"
-            label={t('content.consumeData.selectType')}
-            placeholder={t('content.consumeData.selectType')}
-            defaultValue={searchFilterByType}
-            items={ITEMS}
-            onChangeItem={e => handleSearchTypeChange(e)}
-            disableClearable={true}
+      <Grid container spacing={2} alignItems="center" mb={3}>
+        <Grid item xs={6}>
+          <Autocomplete
+            options={options}
+            value={partner}
+            loading={searching}
+            filterOptions={x => x}
+            isOptionEqualToValue={(a, b) => a.did === b.did}
+            getOptionLabel={p => (p.name ? `${p.name} (${p.bpn})` : p.bpn)}
+            onInputChange={(_, q, reason) => reason === 'input' && search(q)}
+            onChange={(_, chosen) => loadCatalog(chosen)}
+            noOptionsText={t('content.consumeData.noCompany')}
+            renderOption={(props, p) => (
+              <Box
+                component="li"
+                {...props}
+                key={p.did}
+                sx={{ flexDirection: 'column', alignItems: 'flex-start !important' }}
+              >
+                <Typography variant="body2">{p.name ?? p.bpn}</Typography>
+                <Typography variant="caption1" color="text.secondary">
+                  {p.bpn} · {p.did}
+                </Typography>
+              </Box>
+            )}
+            renderInput={params => (
+              <TextField
+                {...params}
+                label={t('content.consumeData.searchCompany')}
+                placeholder={t('content.consumeData.searchPlaceholder')}
+                inputProps={{ ...params.inputProps, 'data-testid': 'consumer-partner-search' }}
+              />
+            )}
           />
         </Grid>
-        <Grid item xs={6}>
-          {searchFilterByType.value === 'url' ? (
-            <Input
-              value={filterProviderUrl}
-              type="url"
-              onChange={e => dispatch(setFilterProviderUrl(e.target.value))}
-              onKeyPress={handleKeypress}
-              fullWidth
-              size="small"
-              label={t('content.consumeData.enterURL')}
-              placeholder={t('content.consumeData.enterURL')}
-            />
-          ) : (
-            <Grid container spacing={1} alignItems="flex-end">
-              <Grid item xs={7}>
-                {searchFilterByType.value === 'bpn' ? (
-                  <Input
-                    value={filterSelectedBPN}
-                    type="text"
-                    fullWidth
-                    size="small"
-                    label={t('content.consumeData.enterBPN')}
-                    placeholder={t('content.consumeData.enterBPN')}
-                    inputProps={{ maxLength: 16 }}
-                    error={bpnError}
-                    onChange={handleBPNchange}
-                    helperText={t('alerts.bpnValidation')}
-                  />
-                ) : (
-                  <Autocomplete
-                    open={searchOpen}
-                    options={filterCompanyOptions}
-                    includeInputInList
-                    loading={filterCompanyOptionsLoading}
-                    onChange={async (event, value: any) => {
-                      await onCompanyOptionChange(value);
-                      setConKey(uuid());
-                    }}
-                    onInputChange={debounce(async (event, newInputValue) => {
-                      await onChangeSearchInputValue(newInputValue);
-                    })}
-                    onSelect={() => setSearchOpen(false)}
-                    onBlur={() => setSearchOpen(false)}
-                    onClose={() => setSearchOpen(false)}
-                    isOptionEqualToValue={(option, value) => option.value === value.value}
-                    getOptionLabel={option => {
-                      return typeof option === 'string' ? option : `${option.value}`;
-                    }}
-                    noOptionsText={t('content.consumeData.noCompany')}
-                    renderInput={params => (
-                      <Input
-                        {...params}
-                        label={t('content.consumeData.searchCompany')}
-                        placeholder={t('content.consumeData.searchPlaceholder')}
-                        fullWidth
-                      />
-                    )}
-                    renderOption={(props, option: any) => (
-                      <Box
-                        component="li"
-                        {...props}
-                        key={option.bpn}
-                        sx={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'initial!important',
-                          justifyContent: 'initial',
-                        }}
-                      >
-                        <Typography variant="subtitle1">{option.value}</Typography>
-                        <Typography variant="subtitle2">{option.bpn}</Typography>
-                      </Box>
-                    )}
-                    sx={{
-                      '& .MuiFilledInput-root': {
-                        pt: '0px!important',
-                        minHeight: '55px',
-                      },
-                    }}
-                  />
-                )}
-              </Grid>
-              <Grid item xs={5}>
-                <SelectList
-                  key={conKey}
-                  disabled={!filterConnectors.length}
-                  keyTitle="title"
-                  label={t('content.consumeData.selectConnectors')}
-                  placeholder={t('content.consumeData.selectConnectors')}
-                  noOptionsText={t('content.consumeData.noConnectors')}
-                  defaultValue={filterSelectedConnector}
-                  onChangeItem={e => dispatch(setFilterSelectedConnector(e as IntConnectorItem | null))}
-                  items={filterConnectors}
-                />
-              </Grid>
-            </Grid>
-          )}
-        </Grid>
-        <Grid item>
-          <Permissions values={['consumer_search_connectors']}>
-            <LoadingButton
-              color="primary"
-              variant="contained"
-              disabled={isEmpty(filterSelectedConnector) && isEmpty(filterProviderUrl)}
-              label={t('button.search')}
-              loadIndicator={t('content.common.loading')}
-              onButtonClick={fetchConsumerDataOffers}
-              loading={offersLoading}
-              sx={{ ml: 3 }}
-            />
-          </Permissions>
+        <Grid item xs={6} display="flex" justifyContent="flex-end">
+          <Button variant="contained" size="small" disabled={!selection.length || busy} onClick={fetchSelected}>
+            {t('content.consumeData.fetchSelected')}
+          </Button>
         </Grid>
       </Grid>
-      <Box display="flex" justifyContent="flex-end" my={3}>
-        <Permissions values={['consumer_establish_contract_agreement']}>
-          <Button
-            variant="contained"
-            size="small"
-            onClick={() => checkoutSelectedOffers(selectedOffersList)}
-            disabled={!selectedOffersList.length}
-          >
-            {t('button.subscribeSelected')}
-          </Button>
-        </Permissions>
-      </Box>
-      <Permissions values={['consumer_view_contract_offers']}>
-        <Box sx={{ height: 'auto', overflow: 'auto', width: '100%' }}>
-          <DataGrid
-            autoHeight={true}
-            getRowId={row => row.id}
-            rows={contractOffers}
-            onRowClick={onRowClick}
-            columns={columns}
-            loading={offersLoading}
-            checkboxSelection
-            pagination
-            pageSize={pageSize}
-            onPageSizeChange={setPageSize}
-            rowsPerPageOptions={[10, 25, 50, 100]}
-            onSelectionModelChange={newSelectionModel => handleSelectionModel(newSelectionModel)}
-            selectionModel={selectionModel}
-            isRowSelectable={params => params.row.type !== 'PCFExchangeEndpoint'}
-            components={{
-              Toolbar: GridToolbar,
-              LoadingOverlay: LinearProgress,
-              NoRowsOverlay: () => NoDataPlaceholder('content.common.noData'),
-              NoResultsOverlay: () => NoDataPlaceholder('content.common.noResults'),
-            }}
-            disableColumnMenu
-            disableColumnSelector
-            disableDensitySelector
-            disableSelectionOnClick
-            disableColumnFilter
-            sx={{
-              '& .MuiDataGrid-columnHeaderTitle': {
-                textOverflow: 'clip',
-                whiteSpace: 'break-spaces',
-                lineHeight: 1.5,
-                textAlign: 'center',
-              },
-              '& .MuiDataGrid-columnHeaderCheckbox': {
-                height: 'auto !important',
-              },
-            }}
-          />
-        </Box>
-      </Permissions>
-      {openOfferDetailsDialog && renderOfferDialogs(selectedOffersList[0], selectedOffersList.length)}
-      <Dialog open={dialogOpen}>
-        <DialogHeader title={t('dialog.samePolicies.title')} />
-        <DialogContent>{t('dialog.samePolicies.content')}</DialogContent>
-        <DialogActions>
-          <Button variant="outlined" onClick={showAddDialog}>
-            {t('button.okay')}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {catalog && (
+        <Typography variant="body2" mb={1} color="text.secondary">
+          {t('content.consumeData.catalogOf', { did: catalog.partnerDid, endpoint: catalog.dspEndpoint })}
+        </Typography>
+      )}
+      {(catalog || loadingCatalog) && (
+        <DataGrid
+          autoHeight
+          loading={loadingCatalog}
+          rows={catalog?.datasets ?? []}
+          getRowId={row => row.assetId}
+          columns={columns}
+          checkboxSelection
+          isRowSelectable={({ row }) => row.offers.length > 0}
+          selectionModel={selection}
+          onSelectionModelChange={setSelection}
+          disableColumnMenu
+          disableSelectionOnClick
+          rowsPerPageOptions={[10, 25, 50]}
+          initialState={{ pagination: { pageSize: 10 } }}
+          components={{
+            LoadingOverlay: LinearProgress,
+            NoRowsOverlay: () => NoDataPlaceholder('content.consumeData.noOffers'),
+          }}
+        />
+      )}
     </>
   );
 }

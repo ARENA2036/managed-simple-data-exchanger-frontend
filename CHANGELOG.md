@@ -9,6 +9,7 @@ New features, fixed bugs, known defects and other noteworthy changes to each rel
 - Step 2: Create Data publishes records through `POST /datasets` (CSV, Excel, JSON) and `POST /datasets/inline` (manual entry) with an access and a usage policy, follows the publish job, lists the row errors; model columns, templates and the Help page come from `/semantic-models`; a tenant admin can enable a model for the company.
 - Step 3: Upload History lists the company's datasets (`GET /datasets`, paged on the server) with model, published and failed rows and status; failed rows from `GET /jobs/{id}/items`; download of the original file; delete through `DELETE /datasets/{id}` and its job.
 - Step 4: Policies are separate access and usage policies (`/policies`) built from the Catena-X 2025/9 profile (`GET /policy-templates`, with presets); access partners are found by name, BPN or DID (`GET /partners`) and kept as DIDs; the profile's errors are listed per condition; only tenant admins change policies. The Policy Hub dialog and its BPN check are gone.
+- Step 5: Consume Data finds a partner by name, BPN or DID (`GET /partners`), lists its catalog through the own connector (`GET /partners/{did}/catalog`) with each offer's usage policy, and fetches selected offers: negotiation, transfer and download (`/negotiations`, `/transfers`, `/transfers/{id}/data`).
 
 ## [3.0.0] - 2026-07-21
 - Implemented Provider-side functionality in the data exchange pages.

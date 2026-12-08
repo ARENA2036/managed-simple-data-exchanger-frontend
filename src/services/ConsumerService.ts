@@ -19,6 +19,7 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
+import { INegotiation, IPartnerCatalog, ITransfer } from '../features/consumer/catalog';
 import HttpService from './HttpService';
 class ConsumerService extends HttpService {
   public constructor() {
@@ -32,6 +33,36 @@ class ConsumerService extends HttpService {
       this.classInstance = new ConsumerService();
     }
     return this.classInstance;
+  }
+
+  // SDE backend v1: the partner's catalog through the own connector (DSP 2025-1)
+  public async getCatalog(partnerDid: string): Promise<IPartnerCatalog> {
+    const res = await this.instance.get<IPartnerCatalog>(`/partners/${encodeURIComponent(partnerDid)}/catalog`);
+    return res.data;
+  }
+
+  public async negotiate(partnerDid: string, assetId: string, offerId: string): Promise<INegotiation> {
+    const res = await this.instance.post<INegotiation>('/negotiations', { partnerDid, assetId, offerId });
+    return res.data;
+  }
+
+  public async getNegotiation(id: string): Promise<INegotiation> {
+    const res = await this.instance.get<INegotiation>(`/negotiations/${id}`);
+    return res.data;
+  }
+
+  public async startTransfer(agreementId: string): Promise<ITransfer> {
+    const res = await this.instance.post<ITransfer>('/transfers', { agreementId });
+    return res.data;
+  }
+
+  public async getTransfer(id: string): Promise<ITransfer> {
+    const res = await this.instance.get<ITransfer>(`/transfers/${id}`);
+    return res.data;
+  }
+
+  public async getTransferData(id: string) {
+    return this.instance.get<Blob>(`/transfers/${id}/data`, { responseType: 'blob' });
   }
 
   public async fetchConsumerDataOffers(params: unknown) {
