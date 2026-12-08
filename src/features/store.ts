@@ -27,15 +27,11 @@ import { apiSlice } from './app/apiSlice';
 import appSlice from './app/slice';
 import consumerSlice from './consumer/slice';
 import notificationSlice from './notification/slice';
-import accessUsagePolicySlice from './provider/policies/slice';
-import policySlice from './provider/policies/slice';
 import submodelSlice from './provider/submodels/slice';
 import uploadFileSlice from './provider/upload/slice';
 
 export const reducers = {
   appSlice: appSlice,
-  policySlice: policySlice,
-  accessUsagePolicySlice: accessUsagePolicySlice,
   uploadFileSlice: uploadFileSlice,
   consumerSlice: consumerSlice,
   notificationSlice: notificationSlice,

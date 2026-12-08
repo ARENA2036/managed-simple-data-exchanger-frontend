@@ -23,181 +23,172 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import { Box, Grid, LinearProgress } from '@mui/material';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
-import { filter, map } from 'lodash';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import NoDataPlaceholder from '../components/NoDataPlaceholder';
-import AddEditPolicy from '../components/policies/AddEditPolicy';
-import SelectedUseCases from '../components/SelectedUseCases';
+import PolicyDialog from '../components/policies/PolicyDialog';
 import { useDeletePolicyMutation, useGetPoliciesQuery } from '../features/provider/policies/apiSlice';
-import { setPolicyData, setPolicyDialog, setPolicyDialogType } from '../features/provider/policies/slice';
-import { PolicyHubResponse } from '../features/provider/policies/types';
-import { useAppDispatch } from '../features/store';
+import { IPolicy } from '../features/provider/policies/types';
+import { useAppSelector } from '../features/store';
+import { policySummary } from '../helpers/PolicyHelper';
+import { ROLES } from '../helpers/RoleHelper';
+import { formatDate } from '../utils/utils';
 
+// The company's access and usage policies; uploads choose one of each. Tenant admins manage them.
 function Policies() {
-  const [page, setPage] = useState<number>(0);
-  const [pageSize, setPageSize] = useState<number>(10);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [editing, setEditing] = useState<IPolicy | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const { roles } = useAppSelector(state => state.appSlice);
+  const isAdmin = roles.includes(ROLES.tenantAdmin);
   const { t } = useTranslation();
-  const dispatch = useAppDispatch();
 
-  // Get
-  const { data, isSuccess, isFetching } = useGetPoliciesQuery({
-    pageSize: pageSize,
-    page: page,
-  });
-
-  // Delete
+  const { data, isFetching } = useGetPoliciesQuery({ limit: pageSize, offset: page * pageSize });
   const [deletePolicy] = useDeletePolicyMutation();
 
-  const showAvailablePolicies = (policies: PolicyHubResponse[]) => {
-    const nonEmptyValues = filter(policies, policy => policy.value[0]);
-    const technicalKeys = map(nonEmptyValues, 'technicalKey').join(', ');
-    return technicalKeys || 'Not available';
+  const open = (policy: IPolicy | null) => {
+    setEditing(policy);
+    setDialogOpen(true);
   };
 
   const columns: GridColDef[] = [
+    { field: 'name', headerName: t('content.policies.columns.name'), minWidth: 200, flex: 1.2, sortable: false },
     {
-      field: 'policy_name',
-      headerName: 'Name',
-      flex: 1,
+      field: 'type',
+      headerName: t('content.policies.columns.type'),
+      minWidth: 100,
+      flex: 0.6,
       sortable: false,
+      valueGetter: ({ row }) => t(`content.policies.types.${row.type}`),
     },
     {
-      field: 'Access',
-      headerName: 'Access Policies',
-      flex: 1,
+      field: 'partners',
+      headerName: t('content.policies.columns.partners'),
+      minWidth: 170,
+      flex: 1.2,
       sortable: false,
-      renderCell: ({ row }) => {
-        return (
-          <Tooltips tooltipPlacement="bottom" tooltipText={showAvailablePolicies(row.Access)}>
-            <span>{showAvailablePolicies(row.Access)}</span>
-          </Tooltips>
-        );
-      },
+      valueGetter: ({ row }) =>
+        row.type === 'access'
+          ? row.partners.map((p: { bpn: string }) => p.bpn).join(', ') || t('content.policies.allMembers')
+          : '',
     },
     {
-      field: 'Usage',
-      headerName: 'Usage Policies',
-      flex: 1,
+      field: 'constraints',
+      headerName: t('content.policies.columns.constraints'),
+      minWidth: 250,
+      flex: 2.5,
       sortable: false,
-      renderCell: ({ row }) => {
-        return (
-          <Tooltips tooltipPlacement="bottom-start" tooltipText={showAvailablePolicies(row.Usage)}>
-            <span>{showAvailablePolicies(row.Usage)}</span>
-          </Tooltips>
-        );
-      },
+      renderCell: ({ row }) => (
+        <Tooltips tooltipPlacement="bottom-start" tooltipText={policySummary(row)}>
+          <span>{policySummary(row)}</span>
+        </Tooltips>
+      ),
     },
     {
+      field: 'createdAt',
+      headerName: t('content.policies.columns.created'),
+      minWidth: 190,
+      flex: 0.8,
+      sortable: false,
+      valueGetter: ({ row }) => formatDate(row.createdAt),
+    },
+  ];
+  if (isAdmin)
+    columns.push({
       field: 'actions',
       headerName: '',
       align: 'right',
-      headerAlign: 'center',
       sortable: false,
-      flex: 1,
-      renderCell: ({ row }) => {
-        return (
-          <>
-            <Tooltips tooltipPlacement="bottom" tooltipText="Edit">
-              <span>
-                <IconButton
-                  aria-label="edit"
-                  size="small"
-                  sx={{ mr: 3 }}
-                  onClick={() => {
-                    dispatch(setPolicyDialogType('Edit'));
-                    dispatch(setPolicyData(row));
-                    dispatch(setPolicyDialog(true));
-                  }}
-                >
-                  <EditIcon color="action" fontSize="small" />
-                </IconButton>
-              </span>
-            </Tooltips>
-            <Tooltips tooltipPlacement="bottom" tooltipText="Delete">
-              <span>
-                <IconButton aria-label="delete" size="small" onClick={() => deletePolicy(row.uuid)}>
-                  <DeleteIcon color="action" fontSize="small" />
-                </IconButton>
-              </span>
-            </Tooltips>
-          </>
-        );
-      },
-    },
-  ];
+      minWidth: 110,
+      flex: 0.6,
+      renderCell: ({ row }) => (
+        <>
+          <Tooltips tooltipPlacement="bottom" tooltipText={t('content.policies.editPolicy')}>
+            <span>
+              <IconButton aria-label="edit" size="small" sx={{ mr: 2 }} onClick={() => open(row)}>
+                <EditIcon color="action" fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltips>
+          <Tooltips tooltipPlacement="bottom" tooltipText={t('content.policies.deletePolicy')}>
+            <span>
+              <IconButton aria-label="delete" size="small" onClick={() => deletePolicy(row.id)}>
+                <DeleteIcon color="action" fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltips>
+        </>
+      ),
+    });
 
-  if (isSuccess) {
-    return (
-      <>
-        <Grid container spacing={2} alignItems="center" mb={4}>
-          <Grid item xs={10}>
-            <Typography variant="h3" mb={1}>
-              {t('content.policies.title')}
+  return (
+    <>
+      <Grid container spacing={2} alignItems="center" mb={4}>
+        <Grid item xs={10}>
+          <Typography variant="h3" mb={1}>
+            {t('content.policies.title')}
+          </Typography>
+          <Typography variant="body1">{t('content.policies.subtitle')}</Typography>
+          <ul style={{ margin: 0, marginTop: '10px' }}>
+            {[1, 2, 3].map(e => (
+              <li key={e}>
+                <Typography variant="body2">{t(`content.policies.page_description_${e}`)}</Typography>
+              </li>
+            ))}
+          </ul>
+          {!isAdmin && (
+            <Typography variant="body2" mt={1} color="text.secondary">
+              {t('content.policies.readOnly')}
             </Typography>
-            <SelectedUseCases />
-            <Typography variant="body1">{t('content.policies.subtitle')}</Typography>
-            <ul style={{ margin: 0, marginTop: '10px' }}>
-              {[1, 2].map(e => (
-                <li key={e}>
-                  <Typography variant="body2">{t(`content.policies.page_description_${e}`)}</Typography>
-                </li>
-              ))}
-            </ul>
-          </Grid>
-          <Grid item xs={2} display={'flex'} justifyContent={'flex-end'}>
-            <Button
-              color="primary"
-              variant="contained"
-              size="small"
-              onClick={() => {
-                dispatch(setPolicyDialogType('Add'));
-                dispatch(setPolicyDialog(true));
-              }}
-            >
+          )}
+        </Grid>
+        <Grid item xs={2} display={'flex'} justifyContent={'flex-end'}>
+          {isAdmin && (
+            <Button color="primary" variant="contained" size="small" onClick={() => open(null)}>
               {t('content.policies.addPolicy')}
             </Button>
-          </Grid>
+          )}
         </Grid>
-        <Box>
-          <DataGrid
-            autoHeight
-            loading={isFetching}
-            rowCount={data.totalItems}
-            getRowId={row => row.uuid}
-            disableColumnMenu
-            disableColumnSelector
-            disableDensitySelector
-            disableSelectionOnClick
-            columns={columns}
-            paginationMode="server"
-            rows={data.items}
-            pageSize={pageSize}
-            onPageSizeChange={setPageSize}
-            page={page}
-            onPageChange={setPage}
-            rowsPerPageOptions={[10, 15, 20, 100]}
-            sx={{
-              '& .MuiDataGrid-columnHeaderTitle': {
-                textOverflow: 'clip',
-                whiteSpace: 'break-spaces !important',
-                maxHeight: 'none !important',
-                lineHeight: 1.4,
-              },
-              '& .MuiBox-root': { display: 'none' },
-            }}
-            components={{
-              LoadingOverlay: LinearProgress,
-              NoRowsOverlay: () => NoDataPlaceholder('content.common.noData'),
-              NoResultsOverlay: () => NoDataPlaceholder('content.common.noResults'),
-            }}
-          />
-        </Box>
-        <AddEditPolicy />
-      </>
-    );
-  } else return null;
+      </Grid>
+      <Box>
+        <DataGrid
+          autoHeight
+          loading={isFetching}
+          rowCount={data?.total ?? 0}
+          getRowId={row => row.id}
+          disableColumnMenu
+          disableColumnSelector
+          disableDensitySelector
+          disableSelectionOnClick
+          columns={columns}
+          paginationMode="server"
+          rows={data?.items ?? []}
+          pageSize={pageSize}
+          onPageSizeChange={setPageSize}
+          page={page}
+          onPageChange={setPage}
+          rowsPerPageOptions={[10, 15, 20, 100]}
+          sx={{
+            '& .MuiDataGrid-columnHeaderTitle': {
+              textOverflow: 'clip',
+              whiteSpace: 'break-spaces !important',
+              maxHeight: 'none !important',
+              lineHeight: 1.4,
+            },
+            '& .MuiBox-root': { display: 'none' },
+          }}
+          components={{
+            LoadingOverlay: LinearProgress,
+            NoRowsOverlay: () => NoDataPlaceholder('content.common.noData'),
+            NoResultsOverlay: () => NoDataPlaceholder('content.common.noResults'),
+          }}
+        />
+      </Box>
+      <PolicyDialog open={dialogOpen} policy={editing} onClose={() => setDialogOpen(false)} />
+    </>
+  );
 }
 
 export default Policies;

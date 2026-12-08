@@ -1,7 +1,6 @@
 /********************************************************************************
- * Copyright (c) 2022,2024 T-Systems International GmbH
- * Copyright (c) 2025 ARENA2036 e.V.
- * Copyright (c) 2022,2024 Contributors to the Eclipse Foundation
+ * Copyright (c) 2026 ARENA2036 e.V.
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information regarding copyright ownership.
@@ -19,107 +18,25 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-import { setLoadingHandler } from '../../../helpers/ApiHelper';
 import { apiSlice } from '../../app/apiSlice';
-import { setPageLoading } from '../../app/slice';
-import { setPolicyDialog } from './slice';
+import { IPolicyPage, IPolicyTemplates } from './types';
 
+// Creating and changing a policy goes through ProviderService, so the dialog gets the profile's errors.
 export const policiesApiSlice = apiSlice.injectEndpoints({
   endpoints: builder => ({
-    getPolicies: builder.query({
-      query: params => {
-        return {
-          url: '/policy',
-          params,
-        };
-      },
+    getPolicies: builder.query<IPolicyPage, { limit: number; offset: number }>({
+      query: params => ({ url: '/policies', params }),
       providesTags: ['Policies'],
-      onQueryStarted: setLoadingHandler,
     }),
-    createPolicy: builder.mutation({
-      query: body => {
-        return {
-          url: '/policy',
-          method: 'POST',
-          body,
-        };
-      },
-      extraOptions: { showNotification: true, message: 'alerts.policyCreated' },
+    getPolicyTemplates: builder.query<IPolicyTemplates, void>({
+      query: () => ({ url: '/policy-templates' }),
+    }),
+    deletePolicy: builder.mutation<void, string>({
+      query: id => ({ url: `/policies/${id}`, method: 'DELETE' }),
+      extraOptions: { showNotification: true, message: 'alerts.policyDeleted', type: 'success' },
       invalidatesTags: ['Policies'],
-      async onQueryStarted(_, { dispatch, queryFulfilled }) {
-        try {
-          dispatch(setPageLoading(true));
-          await queryFulfilled;
-          dispatch(setPolicyDialog(false));
-        } finally {
-          dispatch(setPageLoading(false));
-        }
-      },
-    }),
-    updatePolicy: builder.mutation({
-      query: ({ uuid, ...body }) => {
-        return {
-          url: `/policy/${uuid}`,
-          method: 'PUT',
-          body,
-        };
-      },
-      extraOptions: { showNotification: true, message: 'alerts.policyUpdated' },
-      invalidatesTags: ['Policies'],
-      async onQueryStarted(_, { dispatch, queryFulfilled }) {
-        try {
-          dispatch(setPageLoading(true));
-          await queryFulfilled;
-          dispatch(setPolicyDialog(false));
-        } finally {
-          dispatch(setPageLoading(false));
-        }
-      },
-    }),
-    deletePolicy: builder.mutation({
-      query: uuid => {
-        return {
-          url: `/policy/${uuid}`,
-          method: 'DELETE',
-        };
-      },
-      extraOptions: { showNotification: true, message: 'alerts.policyDeleted' },
-      invalidatesTags: ['Policies'],
-      onQueryStarted: setLoadingHandler,
-    }),
-    getSinglePolicy: builder.mutation({
-      query: uuid => {
-        return {
-          url: `/policy/${uuid}`,
-        };
-      },
-      onQueryStarted: setLoadingHandler,
-    }),
-    validateBpn: builder.mutation({
-      query: bpn => {
-        return {
-          url: `/unified-bpn-validation/${bpn}`,
-        };
-      },
-    }),
-    getPolicyTemplate: builder.query({
-      query: params => {
-        return {
-          url: '/policy-hub/policy-types',
-          params,
-        };
-      },
-      onQueryStarted: setLoadingHandler,
     }),
   }),
 });
 
-export const {
-  useValidateBpnMutation,
-  useGetPolicyTemplateQuery,
-  useGetPoliciesQuery,
-  useGetSinglePolicyMutation,
-  useCreatePolicyMutation,
-  useUpdatePolicyMutation,
-  useDeletePolicyMutation,
-} = policiesApiSlice;
+export const { useGetPoliciesQuery, useGetPolicyTemplatesQuery, useDeletePolicyMutation } = policiesApiSlice;

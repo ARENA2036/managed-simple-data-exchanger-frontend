@@ -12,7 +12,7 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 | 2 | Provider upload: semantic models, templates, records upload (CSV, Excel, JSON), manual entry, Help page | done |
 | 2b | File mode: publish any file as-is (PDF, ...) with a title | |
 | 3 | Upload history: jobs and their rows, delete, download of the original | done |
-| 4 | Policies: partner DIDs, policy templates; the Policy Hub page goes | |
+| 4 | Policies: partner DIDs, policy templates; the Policy Hub page goes | done |
 | 5 | Consumer: partner search, catalog, negotiation and transfer or consume job, downloads | |
 | 6 | Contracts: agreements, terminate, retire | |
 | 7 | Optional: admin view for tenants and the audit log | |
@@ -33,8 +33,8 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 | `GET /processing-report`, `/{id}`, `/failure-details/{id}` | `GET /datasets` (one row per upload, with its last job's counts), `GET /jobs/{id}/items?status=failed` | 3 |
 | `DELETE /{submodel}/delete/{processId}` | `DELETE /datasets/{id}` (202, a delete job) | 3 |
 | `GET /{submodel}/download/{processId}/csv` | `GET /datasets/{id}/content` (the original file) | 3 |
-| `GET/POST/PUT/DELETE /policy[/{uuid}]` | `/policies[/{id}]` (partners as DIDs: `partnerDids`) | 4 |
-| `GET /policy-hub/policy-types`, `/unified-bpn-validation/{bpn}` | `GET /policy-templates`, `GET /identity/resolve?bpn=` | 4 |
+| `GET/POST/PUT/DELETE /policy[/{uuid}]` | `/policies[/{id}]` (one type per policy; partners as DIDs: `partnerDids`) | 4 |
+| `GET /policy-hub/policy-types`, `/unified-bpn-validation/{bpn}` | `GET /policy-templates`, `GET /partners?q=` (name, BPN or DID) | 4 |
 | `GET /legal-entities`, `POST /connectors-discovery` | `GET /partners?q=` (name, BPN or DID) | 5 |
 | `GET /query-data-offers`, `POST /offer-policy-details` | `GET /partners/{did}/catalog` (offers carry their policy) | 5 |
 | `POST /subscribe-download-data-offers` | `POST /negotiations` + `POST /transfers` + `GET /transfers/{id}/data`, or `POST /consume/submodels` (job) with `GET /downloads` | 5 |
@@ -69,3 +69,12 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 - **Delete.** `DELETE /datasets/{id}` answers 202 with a job that removes the twins, offers and records it published, then the original; the page follows the job and reloads the list. Delete is hidden while the upload is still processing (the backend answers 409 then) and for deleted uploads.
 - The old buttons were hidden behind permissions of the old backend (`provider_delete_contract_offer`, `provider_download_own_data`); the page is for the `provider` role (Step 1), so they are shown to every provider.
 - Removed: `features/provider/history/slice.ts`, `models/ProcessReport.tsx`, `services/appService.ts` and the `/processing-report` calls.
+
+## Step 4 in detail
+
+- **One type per policy.** The old backend kept access and usage in one policy; the new one has `access` and `usage` policies, and an upload picks one of each (Step 2). The page lists both (`GET /policies`, paged on the server) with type, partners (BPNs) and a one-line summary of the conditions.
+- **Conditions.** The dialog builds constraints from `GET /policy-templates`, the Catena-X 2025/9 policy profile: per condition its operators and either a choice of the profile's values, free values (Enter adds one), text or a number. Access policies take the `access` conditions; usage policies take permission conditions, prohibitions and at most one obligation. A preset (e.g. "Catena-X members", "Data Exchange Governance, Industry Core") fills them in.
+- **Partners.** An access policy names partners, searched by name, BPN or DID (`GET /partners?q=`, from 3 characters) and sent as `partnerDids`; the backend turns them into the `BusinessPartnerNumber` constraint, so that condition is not offered by hand. Without partners, every company meeting the conditions may negotiate. The old BPN validation (`/unified-bpn-validation`) and the company search of the old dialog are gone.
+- **Errors.** Create and change answer 422 with `errors[{path, message}]` against the profile (e.g. "a usage permission needs at least 2 constraints"); the dialog lists them. A name already used or a policy still used by offers answers 409; the message is shown.
+- **Roles.** Providers see the policies; only `tenant_admin` gets Add, Edit and Delete (the backend enforces the same).
+- Removed: `pages/PolicyHub.tsx`, `components/policies/{AddEditPolicy,PolicySelection,ValidateBpn,FormLabelDescription}.tsx`, `models/Polices.models.tsx`, `constants/policies.ts`, the policy Redux slice and thunks, and the old dialog test in `App.test.tsx`.

@@ -23,9 +23,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, test } from 'vitest';
 
 import UploadFile from '../components/UploadFile';
-import { setPolicyDialog } from '../features/provider/policies/slice';
-import { store } from '../features/store';
-import CreateData from '../pages/CreateData';
 import Help from '../pages/Help';
 import UploadHistoryNew from '../pages/UploadHistoryNew';
 import { ReduxWrapper } from '../utils/testUtils';
@@ -50,16 +47,5 @@ describe('Dashboard', () => {
       { wrapper: ReduxWrapper },
     );
     expect(screen.getByText('Help')).toBeInTheDocument();
-  });
-
-  test('Render Policies Dialog Componenet', async () => {
-    render(
-      <MemoryRouter initialEntries={[{ pathname: '/provider/manual-upload' }]}>
-        <CreateData />
-      </MemoryRouter>,
-      { wrapper: ReduxWrapper },
-    );
-    store?.dispatch(setPolicyDialog(true));
-    expect(screen.queryByText('Add Policy')).toBeInTheDocument();
   });
 });

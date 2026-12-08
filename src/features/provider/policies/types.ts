@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /********************************************************************************
- * Copyright (c) 2022,2024 T-Systems International GmbH
- * Copyright (c) 2022,2024 Contributors to the Eclipse Foundation
+ * Copyright (c) 2026 ARENA2036 e.V.
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation
+ *
  * See the NOTICE file(s) distributed with this work for additional
  * information regarding copyright ownership.
  *
@@ -18,24 +18,77 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-import { Key } from 'react';
+// Policies of the SDE backend: access and usage policies are separate, constraints follow the
+// Catena-X 2025/9 policy profile (GET /api/v1/policy-templates), access partners are DIDs.
 
-import { ISelectList } from '../../../models/Common';
+export type PolicyType = 'access' | 'usage';
 
-export interface IAccessPolicyState {
-  openDialog: boolean;
-  policyData: any;
-  policyDialog: boolean;
-  policyDialogType: string;
-  policyFormData: any;
-  selectedPolicy: ISelectList;
+export interface IConstraint {
+  leftOperand: string;
+  operator: string;
+  rightOperand: string | number | string[];
 }
-export interface PolicyHubResponse {
-  technicalKey: string;
-  type: string[];
+
+export interface IPartner {
+  did: string;
+  bpn: string;
+  name?: string | null;
+}
+
+export interface IPolicy {
+  id: string;
+  name: string;
+  type: PolicyType;
+  partners: IPartner[];
+  constraints: IConstraint[];
+  prohibitions: IConstraint[];
+  obligations: IConstraint[];
+  edcPolicyId: string | null;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface IPolicyPage {
+  items: IPolicy[];
+  total: number;
+}
+
+// POST /policies and PUT /policies/{id}
+export interface IPolicyInput {
+  name: string;
+  type: PolicyType;
+  partnerDids: string[];
+  constraints: IConstraint[];
+  prohibitions: IConstraint[];
+  obligations: IConstraint[];
+}
+
+export type ConstraintScope = 'access' | 'usage.permission' | 'usage.prohibition' | 'usage.obligation';
+
+export interface IConstraintTemplate {
+  leftOperand: string;
+  title: string;
+  operators: string[];
+  rightOperandType: 'array' | 'string' | 'integer';
+  values: { value: string; legalText: Record<string, string> }[];
+  freeInput: boolean;
+  pattern: string | null;
+  legalText: Record<string, string>;
+  scopes: ConstraintScope[];
+}
+
+export interface IPreset {
+  id: string;
+  name: string;
+  type: PolicyType;
   description: string;
-  useCase: string[];
-  attribute: { key: string; value: string; id?: Key }[];
-  technicalEnforced: boolean;
-  value: string;
+  permission: IConstraint[];
+  prohibition: IConstraint[];
+  obligation: IConstraint[];
+}
+
+export interface IPolicyTemplates {
+  profile: string;
+  items: IConstraintTemplate[];
+  presets: IPreset[];
 }

@@ -86,26 +86,53 @@
     },
     "policies": {
       "title": "Policies",
-      "subtitle": "Auf dieser Seite ist die Definition von Richtlinien für die Prozesse 'Manueller Upload' möglich. Bitte befolgen Sie diese Vorgaben zur effektiven Erstellung von Richtlinien:",
-      "page_description_1": "Der Richtlinienname muss eindeutig und einzigartig sein, um Konflikte zu vermeiden.",
-      "page_description_2": "Vermeiden Sie die Verwendung kurzer, generischer Phrasen wie 'sh' oder 'pa', um die Spezifität zu erhöhen.",
-      "page_note": "Bei Wiederkehrender Upload-Richtlinien integrieren Sie den Richtliniennamen in die wiederkehrenden Upload-Dateien.",
+      "subtitle": "Richtlinien legen fest, wer Ihre Daten sehen darf und wie sie genutzt werden dürfen. Jeder Upload wird mit einer Zugriffs- und einer Nutzungsrichtlinie Ihres Unternehmens veröffentlicht.",
+      "page_description_1": "Zugriffsrichtlinie: die Partner (Suche nach Name, BPN oder DID) und Bedingungen wie eine aktive Catena-X-Mitgliedschaft. Ohne Partner darf jedes Unternehmen, das die Bedingungen erfüllt, die Daten sehen.",
+      "page_description_2": "Nutzungsrichtlinie: die Bedingungen des Catena-X-Policy-Profils, die der Konsument akzeptiert, etwa die Rahmenvereinbarung und der Nutzungszweck.",
+      "page_description_3": "Eine Richtlinie, die ein Upload verwendet, kann nicht gelöscht werden. Namen müssen in Ihrem Unternehmen eindeutig sein.",
+      "readOnly": "Nur ein Tenant-Admin Ihres Unternehmens kann Richtlinien anlegen, ändern oder löschen.",
       "addPolicy": "Richtlinie hinzufügen",
-      "EditPolicy": "Richtlinie bearbeiten",
-      "description": "Hier legen Sie fest mit wem sie die Daten teilen möchten (via „Access Policies“) und mit welchen Einschränkungen (via „Usage Policies“).",
-      "description_1": "Wählen Sie die Geschäftspartner aus, mit denen die Daten geteilt werden sollen (Suche via BPN oder über Name).",
-      "description_2": "Legen Sie fest für welchen Nutzen, die Daten eingesehen werden dürfen (optional)",
-      "description_3": "Die Rolle des Erstellers hat die Freiheit, Richtlinien ohne Einschränkungen zu erstellen.",
-      "description_4": "Angesichts der fehlenden Einschränkungen sollte jeder Ersteller vor der Erstellung von Richtlinien die Unternehmensregeln konsultieren.",
+      "editPolicy": "Richtlinie bearbeiten",
+      "deletePolicy": "Richtlinie löschen",
       "configure": "Nächster Schritt - Policies konfigurieren",
-      "accessPolicy": "Zugriffsrichtlinien",
-      "restricted": "eingeschränkt",
-      "unrestricted": "uneingeschränkt",
-      "note_bpn": "Hinweis: Die aktuelle Version unterstützt die Verwendung von BPNs beim Erstellen oder Bearbeiten von Richtlinien nicht.",
-      "note": "Hinweis: Wenn Sie keine BPN vergeben, sind die Daten nur für Ihre Organisation zugänglich.",
-      "unAccess": "Uneingeschränkter Zugang!",
-      "warningText": "Wenn Sie keine BPN vergeben, sind die Daten nur für Sie zugänglich.",
-      "usagePolicy": "Nutzungsrichtlinien"
+      "usagePolicy": "Nutzungsrichtlinien",
+      "allMembers": "Jedes Unternehmen, das die Bedingungen erfüllt",
+      "types": {
+        "access": "Zugriff",
+        "usage": "Nutzung"
+      },
+      "columns": {
+        "name": "Name",
+        "type": "Typ",
+        "partners": "Partner",
+        "constraints": "Bedingungen",
+        "created": "Angelegt"
+      },
+      "dialog": {
+        "name": "Name",
+        "type": "Typ",
+        "preset": "Mit Vorlage beginnen",
+        "access": "Wählen Sie die Partner, die die Daten sehen dürfen, und die Bedingungen, die sie erfüllen müssen.",
+        "usage": "Wählen Sie die Bedingungen des Catena-X-Policy-Profils, unter denen die Daten genutzt werden dürfen; mindestens zwei Bedingungen sind nötig."
+      },
+      "partners": {
+        "label": "Partner",
+        "placeholder": "Name, BPN oder DID (mind. 3 Zeichen)",
+        "help": "Partner werden per DID gespeichert; ihre BPNs kommen in die Richtlinie.",
+        "noneFound": "Kein Partner gefunden"
+      },
+      "constraints": {
+        "access": "Bedingungen",
+        "permission": "Bedingungen (Erlaubnis)",
+        "prohibition": "Verbote",
+        "obligation": "Pflicht",
+        "constraint": "Bedingung",
+        "operator": "Operator",
+        "value": "Wert",
+        "add": "Hinzufügen",
+        "remove": "Entfernen",
+        "enterToAdd": "Wert eingeben und Enter drücken"
+      }
     },
     "uploadHistory": {
       "description": "Hier sehen Sie die Uploads Ihres Unternehmens. Jeder Upload veröffentlicht seine Zeilen als Digitale Zwillinge und Angebote; klicken Sie auf einen Status mit fehlgeschlagenen Zeilen, um die Gründe zu sehen. Das Löschen eines Uploads entfernt alles, was er veröffentlicht hat; die Originaldatei kann heruntergeladen werden.",
@@ -245,6 +272,7 @@
     "refresh": "Aktualisieren",
     "search": "Suchen",
     "add": "Hinzufügen",
+    "save": "Speichern",
     "cancel": "Abbrechen",
     "close": "Schließen",
     "confirm": "Bestätigen",

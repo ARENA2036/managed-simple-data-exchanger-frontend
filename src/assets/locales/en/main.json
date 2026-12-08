@@ -89,26 +89,53 @@
     },
     "policies": {
       "title": "Policies",
-      "subtitle": "On this page the definition of policies for 'Manual Upload' process is possible. Please follow these guidelines for effective policy creation:",
-      "page_description_1": "The policy name must be distinctive and unique to prevent conflicts.",
-      "page_description_2": "Avoid the use of short, generic phrases like 'sh' or 'pa' to enhance specificity.",
-      "page_note": "For 'Recurring Upload' policies incorporate the policy name within the recurring upload files",
+      "subtitle": "Policies decide who may see your data and how it may be used. Every upload is published with one access policy and one usage policy of your company.",
+      "page_description_1": "Access policy: the partners (found by name, BPN or DID) and conditions such as active Catena-X membership. Without partners, every company that meets the conditions may see the data.",
+      "page_description_2": "Usage policy: the conditions of the Catena-X policy profile the consumer accepts, such as the framework agreement and the usage purpose.",
+      "page_description_3": "A policy that an upload uses cannot be deleted. Policy names must be unique in your company.",
+      "readOnly": "Only a tenant admin of your company can create, change or delete policies.",
       "addPolicy": "Add Policy",
       "editPolicy": "Edit Policy",
-      "description": "Here you can manage the access policies with which partner you want to share your data.",
-      "description_1": "Select with whom you want to share the uploaded data",
-      "description_2": "Define the usage-purpose for the shared data",
-      "description_3": "The creator role has the freedom to generate policies without any limitations.",
-      "description_4": "Given the absence of limitations, each creator should consult the company rules before creating policies.",
+      "deletePolicy": "Delete Policy",
       "configure": "Next Step - Configure Policies",
-      "accessPolicy": "Access Policies",
-      "restricted": "Restricted",
-      "unrestricted": "Unrestricted",
-      "note_bpn": "Note: The current version does not support using BPNs when creating or editing policies.",
-      "note": "Note: If you do not assign a BPN, the data can only be accessible to your own organisation.",
-      "unAccess": "Unrestricted Access!",
-      "warningText": "If you do not assign a BPN, the data can only be accessible to you.",
-      "usagePolicy": "Usage Policies"
+      "usagePolicy": "Usage Policies",
+      "allMembers": "Any company meeting the conditions",
+      "types": {
+        "access": "Access",
+        "usage": "Usage"
+      },
+      "columns": {
+        "name": "Name",
+        "type": "Type",
+        "partners": "Partners",
+        "constraints": "Conditions",
+        "created": "Created"
+      },
+      "dialog": {
+        "name": "Name",
+        "type": "Type",
+        "preset": "Start from a preset",
+        "access": "Choose the partners who may see the data and the conditions they must meet.",
+        "usage": "Choose the conditions of the Catena-X policy profile under which the data may be used; at least two conditions are needed."
+      },
+      "partners": {
+        "label": "Partners",
+        "placeholder": "Name, BPN or DID (min. 3 characters)",
+        "help": "Partners are stored by DID; their BPNs go into the policy.",
+        "noneFound": "No partner found"
+      },
+      "constraints": {
+        "access": "Conditions",
+        "permission": "Conditions (permission)",
+        "prohibition": "Prohibitions",
+        "obligation": "Obligation",
+        "constraint": "Condition",
+        "operator": "Operator",
+        "value": "Value",
+        "add": "Add",
+        "remove": "Remove",
+        "enterToAdd": "Type and press Enter to add a value"
+      }
     },
     "uploadHistory": {
       "description": "This is an overview of your company's uploads. Each upload publishes its rows as digital twins and offers; click a status with failed rows to see why they failed. Deleting an upload removes everything it published; the original file can be downloaded.",
@@ -248,6 +275,7 @@
     "refresh": "Refresh",
     "search": "Search",
     "add": "Add",
+    "save": "Save",
     "cancel": "Cancel",
     "close": "Close",
     "confirm": "Confirm",

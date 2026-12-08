@@ -19,6 +19,7 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 import { IJobItem } from '../features/provider/history/types';
+import { IPartner, IPolicy, IPolicyInput } from '../features/provider/policies/types';
 import { ISemanticModel } from '../features/provider/submodels/types';
 import { IDatasetAccepted, IJob, IPolicyRef, IPublishRequest } from '../features/provider/upload/types';
 import HttpService from './HttpService';
@@ -102,6 +103,19 @@ class ProviderService extends HttpService {
   // The uploaded file as it was received
   public async getDatasetContent(id: string) {
     return this.instance.get<Blob>(`/datasets/${id}/content`, { responseType: 'blob' });
+  }
+
+  public async savePolicy(input: IPolicyInput, id?: string): Promise<IPolicy> {
+    const res = id
+      ? await this.instance.put<IPolicy>(`/policies/${id}`, input)
+      : await this.instance.post<IPolicy>('/policies', input);
+    return res.data;
+  }
+
+  // Business partners by name, BPN or DID (portal registry and connector discovery)
+  public async searchPartners(q: string): Promise<IPartner[]> {
+    const res = await this.instance.get<{ items: IPartner[] }>('/partners', { params: { q } });
+    return res.data.items;
   }
 
   public async getJob(id: string): Promise<IJob> {
