@@ -11,7 +11,7 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 | 1 | API base and errors, roles from `GET /me` instead of permissions, use cases from model tags, company status notice | done |
 | 2 | Provider upload: semantic models, templates, records upload (CSV, Excel, JSON), manual entry, Help page | done |
 | 2b | File mode: publish any file as-is (PDF, ...) with a title | |
-| 3 | Upload history: jobs and their rows, delete, download of the original | |
+| 3 | Upload history: jobs and their rows, delete, download of the original | done |
 | 4 | Policies: partner DIDs, policy templates; the Policy Hub page goes | |
 | 5 | Consumer: partner search, catalog, negotiation and transfer or consume job, downloads | |
 | 6 | Contracts: agreements, terminate, retire | |
@@ -30,9 +30,9 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 | `POST /{submodel}/manualentry` | `POST /datasets/inline` (`format=csv`) | 2 |
 | - | `GET /jobs/{id}` (status, counts, first failed rows) | 2 |
 | - | `POST /datasets` with `mode=file` and `title` | 2b |
-| `GET /processing-report`, `/{id}`, `/failure-details/{id}` | `GET /jobs`, `/jobs/{id}`, `/jobs/{id}/items?status=failed` | 3 |
-| `DELETE /{submodel}/delete/{processId}` | `DELETE /datasets/{id}`, `DELETE /records/{id}` | 3 |
-| `GET /{submodel}/download/{processId}/csv` | `GET /datasets/{id}/content`, `GET /records?datasetId=&format=csv` | 3 |
+| `GET /processing-report`, `/{id}`, `/failure-details/{id}` | `GET /datasets` (one row per upload, with its last job's counts), `GET /jobs/{id}/items?status=failed` | 3 |
+| `DELETE /{submodel}/delete/{processId}` | `DELETE /datasets/{id}` (202, a delete job) | 3 |
+| `GET /{submodel}/download/{processId}/csv` | `GET /datasets/{id}/content` (the original file) | 3 |
 | `GET/POST/PUT/DELETE /policy[/{uuid}]` | `/policies[/{id}]` (partners as DIDs: `partnerDids`) | 4 |
 | `GET /policy-hub/policy-types`, `/unified-bpn-validation/{bpn}` | `GET /policy-templates`, `GET /identity/resolve?bpn=` | 4 |
 | `GET /legal-entities`, `POST /connectors-discovery` | `GET /partners?q=` (name, BPN or DID) | 5 |
@@ -60,3 +60,12 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 - **Job.** Both calls answer 202 with `jobId`; the dialog polls `GET /jobs/{id}` every 2 s until `succeeded`, `partially_failed` or `failed` and shows the counts and the first failed rows. The full history is Step 3.
 - **Help.** The field reference shows the enabled models of the selected use cases, one `GET /semantic-models/{id}` each.
 - Removed: `features/provider/upload/apiSlice.ts` (`/{submodel}/upload`, `/manualentry`), `helpers/SchemaValidator.ts`, the hard-coded list of unsupported submodels.
+
+## Step 3 in detail
+
+- **List.** One row per upload: `GET /datasets?limit=&offset=`, paged on the server, newest first. The columns are the file (or title), the model (names from `/semantic-models`), published rows (`succeeded / total` of the last publish job), failed rows, status (`processing`, `published`, `partially_failed`, `failed`, `deleted`) and the time; the tooltip shows the dataset id and size, or who uploaded it. Deleted uploads stay in the list as history. While an upload is `processing` the list refreshes every 3 s.
+- **Failed rows.** A status with failed rows opens the failed rows of the last job (`GET /jobs/{id}/items?status=failed`, paged): row (line in the file), field, problem. The old error log by process id is gone.
+- **Download.** The original file as uploaded (`GET /datasets/{id}/content`), under its own name. The old "download as CSV" re-export is not offered here; `GET /records?datasetId=&format=csv` can add it later.
+- **Delete.** `DELETE /datasets/{id}` answers 202 with a job that removes the twins, offers and records it published, then the original; the page follows the job and reloads the list. Delete is hidden while the upload is still processing (the backend answers 409 then) and for deleted uploads.
+- The old buttons were hidden behind permissions of the old backend (`provider_delete_contract_offer`, `provider_download_own_data`); the page is for the `provider` role (Step 1), so they are shown to every provider.
+- Removed: `features/provider/history/slice.ts`, `models/ProcessReport.tsx`, `services/appService.ts` and the `/processing-report` calls.

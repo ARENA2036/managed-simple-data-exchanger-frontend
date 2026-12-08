@@ -27,7 +27,6 @@ import { apiSlice } from './app/apiSlice';
 import appSlice from './app/slice';
 import consumerSlice from './consumer/slice';
 import notificationSlice from './notification/slice';
-import uploadHistorySlice from './provider/history/slice';
 import accessUsagePolicySlice from './provider/policies/slice';
 import policySlice from './provider/policies/slice';
 import submodelSlice from './provider/submodels/slice';
@@ -41,7 +40,6 @@ export const reducers = {
   consumerSlice: consumerSlice,
   notificationSlice: notificationSlice,
   submodelSlice: submodelSlice,
-  uploadHistorySlice: uploadHistorySlice,
   [apiSlice.reducerPath]: apiSlice.reducer,
 };
 

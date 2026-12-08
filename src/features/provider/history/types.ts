@@ -18,15 +18,34 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-export interface IHistoryErrorLogs {
-  dateTime: string;
-  log: string;
-  processId: string;
-  uuid: string;
+// GET /api/v1/datasets: one upload (file or manual entry) and what it published
+export type DatasetStatus = 'processing' | 'published' | 'partially_failed' | 'failed' | 'deleted';
+
+export interface IDataset {
+  id: string;
+  mode: 'records' | 'file';
+  title: string | null;
+  fileName: string;
+  mediaType: string;
+  sizeBytes: number;
+  status: DatasetStatus;
+  semanticModelId: string | null;
+  counts: { total?: number; succeeded?: number; failed?: number } | null; // records: rows of the last publish job
+  lastJobId: string | null;
+  createdBy: string;
+  createdAt: string;
 }
 
-export interface IHistoryState {
-  errorsList: IHistoryErrorLogs[];
-  isLoading: boolean;
-  currentProcessId: string;
+export interface IDatasetPage {
+  items: IDataset[];
+  total: number;
+}
+
+// GET /api/v1/jobs/{id}/items: the result of one row
+export interface IJobItem {
+  row: number;
+  status: 'succeeded' | 'failed';
+  path: string | null;
+  message: string | null;
+  recordId: string | null;
 }

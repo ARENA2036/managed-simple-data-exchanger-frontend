@@ -108,19 +108,25 @@
       "usagePolicy": "Nutzungsrichtlinien"
     },
     "uploadHistory": {
-      "description": "Dies ist ein Überblick über die Datenbereitstellung ihres Unternehmens an das Catena-X Ökosystem. Alle Aktivitäten werden hier gelistet, d.h. die Erstellung, Updates, Löschung von Daten. Vergangene Versionen der bereitgestellten Daten können heruntergeladen werden.",
-      "errorLogs": "Fehlerprotokolle des Upload-Verlaufs",
+      "description": "Hier sehen Sie die Uploads Ihres Unternehmens. Jeder Upload veröffentlicht seine Zeilen als Digitale Zwillinge und Angebote; klicken Sie auf einen Status mit fehlgeschlagenen Zeilen, um die Gründe zu sehen. Das Löschen eines Uploads entfernt alles, was er veröffentlicht hat; die Originaldatei kann heruntergeladen werden.",
+      "errorLogs": "Fehlgeschlagene Zeilen",
+      "fileMode": "Datei unverändert",
+      "delete": "Löschen",
+      "download": "Originaldatei herunterladen",
       "columns": {
-        "processId": "Transaktion Id",
-        "csvType": "CSV Typ",
-        "numberOfSucceededItems": "Anzahl erstellte Einträge",
-        "numberOfUpdatedItems": "Anzahl aktualisierte Einträge",
-        "numberOfDeletedItems": "Anzahl gelöschte Einträge",
-        "numberOfFailedItems": "Nicht erfolgreich",
+        "file": "Datei",
+        "model": "Semantisches Modell",
+        "published": "Veröffentlichte Zeilen",
+        "failed": "Fehlgeschlagen",
         "status": "Status",
-        "startDate": "Start Datum",
-        "duration": "Dauer",
-        "actions": ""
+        "startDate": "Start Datum"
+      },
+      "status": {
+        "processing": "In Bearbeitung",
+        "published": "Veröffentlicht",
+        "partially_failed": "Teilweise fehlgeschlagen",
+        "failed": "Fehlgeschlagen",
+        "deleted": "Gelöscht"
       }
     },
     "providerContracts": {

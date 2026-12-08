@@ -17,44 +17,21 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 import { apiSlice } from '../../app/apiSlice';
-import { setPageLoading } from '../../app/slice';
+import { IDatasetPage } from './types';
 
 export const providerHistorySlice = apiSlice.injectEndpoints({
   endpoints: builder => ({
-    getHistory: builder.query({
-      query: params => {
-        return {
-          url: '/processing-report',
-          params,
-        };
-      },
+    getDatasets: builder.query<IDatasetPage, { limit: number; offset: number }>({
+      query: params => ({ url: '/datasets', params }),
       providesTags: ['UploadHistory'],
-      async onQueryStarted(_, { dispatch, queryFulfilled }) {
-        try {
-          dispatch(setPageLoading(true));
-          await queryFulfilled;
-        } finally {
-          dispatch(setPageLoading(false));
-        }
-      },
     }),
-    deleteHistory: builder.mutation({
-      query: ({ processId, csvType }) => ({
-        url: `${csvType}/delete/${processId}`,
-        method: 'DELETE',
-      }),
+    // 202: a job unpublishes the records or the file offer, then the dataset shows as deleted
+    deleteDataset: builder.mutation<{ jobId: string }, string>({
+      query: id => ({ url: `/datasets/${id}`, method: 'DELETE' }),
       extraOptions: { showNotification: true, message: 'alerts.deleteSuccess', type: 'success' },
       invalidatesTags: ['UploadHistory'],
-      async onQueryStarted(_, { dispatch, queryFulfilled }) {
-        try {
-          dispatch(setPageLoading(true));
-          await queryFulfilled;
-        } finally {
-          dispatch(setPageLoading(false));
-        }
-      },
     }),
   }),
 });
 
-export const { useGetHistoryQuery, useDeleteHistoryMutation } = providerHistorySlice;
+export const { useGetDatasetsQuery, useDeleteDatasetMutation } = providerHistorySlice;

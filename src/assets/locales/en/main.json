@@ -111,19 +111,25 @@
       "usagePolicy": "Usage Policies"
     },
     "uploadHistory": {
-      "description": "This is an overview of your company's data delivery to the Catena-X ecosystem. All activities are listed here, i.e. creation, updates, deletion of data. Past versions of the provided data can be downloaded.",
-      "errorLogs": "Upload history Error logs",
+      "description": "This is an overview of your company's uploads. Each upload publishes its rows as digital twins and offers; click a status with failed rows to see why they failed. Deleting an upload removes everything it published; the original file can be downloaded.",
+      "errorLogs": "Failed rows",
+      "fileMode": "File as-is",
+      "delete": "Delete",
+      "download": "Download original",
       "columns": {
-        "processId": "Process Id",
-        "csvType": "CSV Type",
-        "numberOfSucceededItems": "Number of Created Items",
-        "numberOfUpdatedItems": "Number of Updated Items",
-        "numberOfDeletedItems": "Number of Deleted Items",
-        "numberOfFailedItems": "Number of Failed Items",
+        "file": "File",
+        "model": "Semantic model",
+        "published": "Published rows",
+        "failed": "Failed",
         "status": "Status",
-        "startDate": "Start Date",
-        "duration": "Duration",
-        "actions": ""
+        "startDate": "Start Date"
+      },
+      "status": {
+        "processing": "Processing",
+        "published": "Published",
+        "partially_failed": "Partially failed",
+        "failed": "Failed",
+        "deleted": "Deleted"
       }
     },
     "providerContracts": {

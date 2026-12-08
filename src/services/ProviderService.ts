@@ -18,6 +18,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
+import { IJobItem } from '../features/provider/history/types';
 import { ISemanticModel } from '../features/provider/submodels/types';
 import { IDatasetAccepted, IJob, IPolicyRef, IPublishRequest } from '../features/provider/upload/types';
 import HttpService from './HttpService';
@@ -93,42 +94,19 @@ class ProviderService extends HttpService {
     return res.data;
   }
 
-  public async getJob(id: string): Promise<IJob> {
-    const res = await this.instance.get<IJob>(`/jobs/${id}`);
+  public async getJobItems(id: string, params: { status?: 'failed' | 'succeeded'; limit: number; offset: number }) {
+    const res = await this.instance.get<{ items: IJobItem[]; total: number }>(`/jobs/${id}/items`, { params });
     return res.data;
   }
 
-  public async getReportById(id: string) {
-    const res = await this.instance({
-      method: 'GET',
-      url: `/processing-report/${id}`,
-    });
-    return res;
+  // The uploaded file as it was received
+  public async getDatasetContent(id: string) {
+    return this.instance.get<Blob>(`/datasets/${id}/content`, { responseType: 'blob' });
   }
 
-  public async getUploadHistory(params: unknown) {
-    const res = await this.instance({
-      method: 'GET',
-      url: '/processing-report',
-      params,
-    });
-    return res;
-  }
-
-  public async deleteSubmodel(processId: string, csvType: string) {
-    const res = await this.instance({
-      method: 'DELETE',
-      url: `${csvType}/delete/${processId}`,
-    });
-    return res;
-  }
-
-  public async getUploadHistoryErrors(processId: string) {
-    const res = await this.instance({
-      method: 'GET',
-      url: `/processing-report/failure-details/${processId}`,
-    });
-    return res;
+  public async getJob(id: string): Promise<IJob> {
+    const res = await this.instance.get<IJob>(`/jobs/${id}`);
+    return res.data;
   }
 }
 

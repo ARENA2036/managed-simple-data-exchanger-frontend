@@ -7,6 +7,7 @@ New features, fixed bugs, known defects and other noteworthy changes to each rel
 - Moving to the multi-tenant SDE backend v1 (`REACT_APP_API_URL` = `<backend>/api/v1`), step by step: see [docs/sde-backend-v1.md](docs/sde-backend-v1.md).
 - Step 1: roles from `GET /me` instead of permissions, use cases from semantic model tags, problem-details error messages, a notice when the user's company is not set up in SDE.
 - Step 2: Create Data publishes records through `POST /datasets` (CSV, Excel, JSON) and `POST /datasets/inline` (manual entry) with an access and a usage policy, follows the publish job, lists the row errors; model columns, templates and the Help page come from `/semantic-models`; a tenant admin can enable a model for the company.
+- Step 3: Upload History lists the company's datasets (`GET /datasets`, paged on the server) with model, published and failed rows and status; failed rows from `GET /jobs/{id}/items`; download of the original file; delete through `DELETE /datasets/{id}` and its job.
 
 ## [3.0.0] - 2026-07-21
 - Implemented Provider-side functionality in the data exchange pages.

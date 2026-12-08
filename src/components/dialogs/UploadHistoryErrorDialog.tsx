@@ -24,107 +24,88 @@ import {
   DialogActions,
   DialogContent,
   DialogHeader,
-  Tooltips,
   Typography,
 } from '@arena2036/portal-shared-components-arena-x';
-import { Box, Grid } from '@mui/material';
+import { Box, LinearProgress } from '@mui/material';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useAppSelector } from '../../features/store';
-import { formatDate } from '../../utils/utils';
+import { IDataset, IJobItem } from '../../features/provider/history/types';
+import ProviderService from '../../services/ProviderService';
 
-interface UploadHistoryErrorDialogProps {
-  open: boolean;
-  handleDialogClose?: () => void;
+interface Props {
+  dataset: IDataset | null; // the dataset whose last publish job is shown; null = closed
+  onClose: () => void;
 }
 
-const UploadHistoryErrorDialog: React.FC<UploadHistoryErrorDialogProps> = ({ open = false, handleDialogClose }) => {
+// The rows of a dataset's publish job that failed, with the field and the problem (GET /jobs/{id}/items).
+export default function UploadHistoryErrorDialog({ dataset, onClose }: Readonly<Props>) {
   const { t } = useTranslation();
-  const [page, setPage] = useState<number>(0);
-  const [pageSize, setPageSize] = useState<number>(10);
-  const { errorsList, isLoading, currentProcessId } = useAppSelector(state => state.uploadHistorySlice);
-  const handleClose = () => {
-    handleDialogClose();
-  };
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [rows, setRows] = useState<IJobItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const jobId = dataset?.lastJobId;
+
+  useEffect(() => setPage(0), [jobId]);
+
+  useEffect(() => {
+    if (!jobId) return;
+    setLoading(true);
+    ProviderService.getInstance()
+      .getJobItems(jobId, { status: 'failed', limit: pageSize, offset: page * pageSize })
+      .then(data => {
+        setRows(data.items);
+        setTotal(data.total);
+      })
+      .catch(() => setRows([]))
+      .finally(() => setLoading(false));
+  }, [jobId, page, pageSize]);
+
   const columns: GridColDef[] = [
-    {
-      field: 'dateTime',
-      headerName: 'Date',
-      flex: 1.5,
-      renderCell: ({ row }) => (
-        <Tooltips tooltipPlacement="top" tooltipText={formatDate(row.dateTime)}>
-          <span>{formatDate(row.dateTime)}</span>
-        </Tooltips>
-      ),
-    },
-    {
-      field: 'log',
-      sortable: false,
-      headerName: 'Error Log',
-      flex: 5,
-      align: 'center',
-      headerAlign: 'center',
-    },
+    { field: 'row', headerName: t('content.provider.publish.row'), minWidth: 90, flex: 0.5, sortable: false },
+    { field: 'path', headerName: t('content.provider.publish.field'), flex: 1.5, sortable: false },
+    { field: 'message', headerName: t('content.provider.publish.problem'), flex: 4, sortable: false },
   ];
 
   return (
-    <Dialog
-      open={open}
-      additionalModalRootStyles={{
-        width: '75%',
-        maxHeight: '90%',
-      }}
-    >
-      <DialogHeader closeWithIcon onCloseWithIcon={() => handleClose()} title={t('content.uploadHistory.errorLogs')} />
+    <Dialog open={dataset !== null} additionalModalRootStyles={{ width: '75%', maxHeight: '90%' }}>
+      <DialogHeader closeWithIcon onCloseWithIcon={onClose} title={t('content.uploadHistory.errorLogs')} />
       <DialogContent dividers sx={{ py: 3 }}>
-        <>
-          <Grid container spacing={2} alignItems="center">
-            <Grid item xs={12} display={'flex'}>
-              <Typography variant="h4">Process Id:</Typography>
-              <Typography variant="subtitle1" ml={1}>
-                {currentProcessId}
-              </Typography>
-            </Grid>
-          </Grid>
-          <Box sx={{ mt: 2 }}>
-            <DataGrid
-              autoHeight
-              loading={isLoading}
-              getRowId={row => row.uuid}
-              disableColumnMenu
-              disableColumnSelector
-              disableDensitySelector
-              disableSelectionOnClick
-              columns={columns}
-              rows={errorsList}
-              pageSize={pageSize}
-              onPageSizeChange={setPageSize}
-              page={page}
-              getRowHeight={() => 'auto'}
-              onPageChange={newPage => setPage(newPage)}
-              rowsPerPageOptions={[10, 15, 20, 100]}
-              sx={{
-                '& .MuiDataGrid-columnHeaderTitle, & .MuiDataGrid-cell': {
-                  textOverflow: 'clip',
-                  whiteSpace: 'break-spaces !important',
-                  maxHeight: 'none !important',
-                  lineHeight: 1.4,
-                },
-                '& .MuiBox-root': { display: 'none' },
-              }}
-            />
-          </Box>
-        </>
+        <Typography variant="subtitle1">{dataset?.title ?? dataset?.fileName}</Typography>
+        <Box sx={{ mt: 2 }}>
+          <DataGrid
+            autoHeight
+            loading={loading}
+            getRowId={row => `${row.row}-${row.path}-${row.message}`}
+            disableColumnMenu
+            disableColumnSelector
+            disableDensitySelector
+            disableSelectionOnClick
+            columns={columns}
+            rows={rows}
+            rowCount={total}
+            paginationMode="server"
+            pageSize={pageSize}
+            onPageSizeChange={setPageSize}
+            page={page}
+            onPageChange={setPage}
+            getRowHeight={() => 'auto'}
+            rowsPerPageOptions={[10, 20, 50, 100]}
+            components={{ LoadingOverlay: LinearProgress }}
+            sx={{
+              '& .MuiDataGrid-cell': { whiteSpace: 'break-spaces !important', lineHeight: 1.4, py: 1 },
+            }}
+          />
+        </Box>
       </DialogContent>
       <DialogActions>
-        <Button variant="contained" onClick={() => handleClose()}>
+        <Button variant="contained" onClick={onClose}>
           {t('button.close')}
         </Button>
       </DialogActions>
     </Dialog>
   );
-};
-
-export default UploadHistoryErrorDialog;
+}
