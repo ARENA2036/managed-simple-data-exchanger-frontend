@@ -81,7 +81,22 @@
           "succeeded": "Veröffentlicht: {{succeeded}} von {{total}} Zeilen.",
           "partially_failed": "{{succeeded}} von {{total}} Zeilen veröffentlicht; {{failed}} fehlgeschlagen.",
           "failed": "Veröffentlichung fehlgeschlagen: {{failed}} von {{total}} Zeilen fehlgeschlagen."
+        },
+        "fileStatus": {
+          "queued": "Wartet auf Veröffentlichung…",
+          "running": "Datei wird veröffentlicht…",
+          "succeeded": "Veröffentlicht: die Datei ist in Ihrem Katalog.",
+          "partially_failed": "Mit Problemen veröffentlicht.",
+          "failed": "Veröffentlichung fehlgeschlagen."
         }
+      },
+      "fileMode": {
+        "records": "Datensätze eines semantischen Modells",
+        "file": "Eine Datei unverändert",
+        "description": "Veröffentlichen Sie eine beliebige Datei (z. B. ein PDF-Datenblatt oder eine Zeichnung) unverändert. Partner, die die Zugriffsrichtlinie erlaubt, finden sie unter ihrem Titel in Ihrem Katalog und laden die Datei unverändert herunter.",
+        "title": "Titel",
+        "descriptionField": "Beschreibung (optional)",
+        "chosen": "Gewählte Datei: {{name}} ({{size}} KB)"
       }
     },
     "policies": {

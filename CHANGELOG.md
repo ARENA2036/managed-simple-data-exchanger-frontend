@@ -11,6 +11,7 @@ New features, fixed bugs, known defects and other noteworthy changes to each rel
 - Step 4: Policies are separate access and usage policies (`/policies`) built from the Catena-X 2025/9 profile (`GET /policy-templates`, with presets); access partners are found by name, BPN or DID (`GET /partners`) and kept as DIDs; the profile's errors are listed per condition; only tenant admins change policies. The Policy Hub dialog and its BPN check are gone.
 - Step 5: Consume Data finds a partner by name, BPN or DID (`GET /partners`), lists its catalog through the own connector (`GET /partners/{did}/catalog`) with each offer's usage policy, and fetches selected offers: negotiation, transfer and download (`/negotiations`, `/transfers`, `/transfers/{id}/data`).
 - Step 6: Contracts list the agreements of the own connector (`GET /agreements?role=provider|consumer`) with partner, usage policy and status; providers retire agreements (`POST /agreements/{id}/retire`); consumers see running negotiations and terminate them (`POST /negotiations/{id}/terminate`). The old consumer Redux state, services and offer dialogs are removed.
+- Step 2b: Create Data can publish any file as it is (`POST /datasets` with `mode=file`, a title and an optional description, no semantic model); partners find it in the catalog under its title and download it unchanged.
 
 ## [3.0.0] - 2026-07-21
 - Implemented Provider-side functionality in the data exchange pages.

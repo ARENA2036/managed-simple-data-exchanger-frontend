@@ -36,6 +36,13 @@ export interface IPublishRequest {
   usagePolicyId: string;
 }
 
+export interface IPublishFileRequest {
+  title: string;
+  description?: string;
+  accessPolicyId: string;
+  usagePolicyId: string;
+}
+
 // 202 of POST /datasets and /datasets/inline: the rows are published by a job
 export interface IDatasetAccepted {
   datasetId: string;

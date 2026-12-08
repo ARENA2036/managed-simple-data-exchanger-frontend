@@ -81,7 +81,22 @@
           "succeeded": "Published: {{succeeded}} of {{total}} rows.",
           "partially_failed": "Published {{succeeded}} of {{total}} rows; {{failed}} failed.",
           "failed": "Publishing failed: {{failed}} of {{total}} rows failed."
+        },
+        "fileStatus": {
+          "queued": "Waiting to be published…",
+          "running": "Publishing the file…",
+          "succeeded": "Published: the file is in your catalog.",
+          "partially_failed": "Published with problems.",
+          "failed": "Publishing failed."
         }
+      },
+      "fileMode": {
+        "records": "Records of a semantic model",
+        "file": "A file as it is",
+        "description": "Publish any file (for example a PDF data sheet or a drawing) unchanged. Partners allowed by the access policy find it in your catalog under its title and download the file as it is.",
+        "title": "Title",
+        "descriptionField": "Description (optional)",
+        "chosen": "Chosen file: {{name}} ({{size}} KB)"
       }
     },
     "recurringUpload": {

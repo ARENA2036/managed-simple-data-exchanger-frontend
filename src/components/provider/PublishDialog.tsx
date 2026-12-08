@@ -49,8 +49,9 @@ interface Option {
 
 const toOption = (policy: IPolicyRef): Option => ({ id: policy.id, title: policy.name, value: policy.id });
 
-// What to publish: an uploaded file (CSV, Excel, JSON) or the manual-entry table as CSV.
-export type PublishSource = { file: File } | { csv: string };
+// What to publish: an uploaded file (CSV, Excel, JSON), the manual-entry table as CSV, or (file mode)
+// any file as it is, with a title.
+export type PublishSource = { file: File } | { csv: string } | { asIs: File; title: string; description?: string };
 
 interface Props {
   open: boolean;
@@ -106,11 +107,17 @@ export default function PublishDialog({ open, source, onClose }: Readonly<Props>
     setRowErrors([]);
     try {
       const service = ProviderService.getInstance();
-      setAccepted(
-        'file' in source
-          ? await service.uploadDataset(source.file, request)
-          : await service.publishInline(source.csv, request),
-      );
+      if ('asIs' in source) {
+        const { title, description } = source;
+        const policies = { accessPolicyId: access.value, usagePolicyId: usage.value };
+        setAccepted(await service.publishFile(source.asIs, { title, description, ...policies }));
+      } else {
+        setAccepted(
+          'file' in source
+            ? await service.uploadDataset(source.file, request)
+            : await service.publishInline(source.csv, request),
+        );
+      }
     } catch (error: unknown) {
       // 422 invalid-records lists the rows that do not match the model; the message is shown already
       const problem = (error as { data?: { errors?: IRowError[] } } | undefined)?.data;
@@ -123,6 +130,8 @@ export default function PublishDialog({ open, source, onClose }: Readonly<Props>
   const done = job !== null && JOB_DONE.includes(job.status);
   // The backend counts rows as lines of the CSV (header = 1); the table's first row is row 1.
   const rowShift = source && 'csv' in source ? 1 : 0;
+  const asIs = source !== null && 'asIs' in source;
+  const statusKey = asIs ? 'content.provider.publish.fileStatus' : 'content.provider.publish.status';
   const noPolicies = policies !== null && (!policies.access.length || !policies.usage.length);
 
   return (
@@ -130,7 +139,9 @@ export default function PublishDialog({ open, source, onClose }: Readonly<Props>
       <DialogHeader
         closeWithIcon
         onCloseWithIcon={() => onClose(done)}
-        title={t('content.provider.publish.title', { model: selectedSubmodel.title })}
+        title={t('content.provider.publish.title', {
+          model: source && 'asIs' in source ? source.title : selectedSubmodel.title,
+        })}
       />
       <DialogContent>
         {accepted ? (
@@ -144,7 +155,7 @@ export default function PublishDialog({ open, source, onClose }: Readonly<Props>
                 !done ? 'info' : job.status === 'succeeded' ? 'success' : job.status === 'failed' ? 'error' : 'warning'
               }
             >
-              {t(`content.provider.publish.status.${job?.status ?? 'queued'}`, {
+              {t(`${statusKey}.${job?.status ?? 'queued'}`, {
                 total: job?.counts.total ?? 0,
                 succeeded: job?.counts.succeeded ?? 0,
                 failed: job?.counts.failed ?? 0,

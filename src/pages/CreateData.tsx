@@ -21,12 +21,13 @@
  ********************************************************************************/
 
 import { CustomAccordion, Tab, TabPanel, Tabs, Typography } from '@arena2036/portal-shared-components-arena-x';
-import { Alert, Box, Button, Grid } from '@mui/material';
+import { Alert, Box, Button, Grid, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { isEmpty } from 'lodash';
 import { SyntheticEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DownloadSamples from '../components/DownloadSamples';
+import PublishFile from '../components/provider/PublishFile';
 import SelectedUseCases from '../components/SelectedUseCases';
 import SelectSubmodel from '../components/SelectSubmodel';
 import SubmodelDataTable from '../components/SubmodelDataTable';
@@ -78,6 +79,7 @@ function ModelNotEnabled() {
 
 export default function CreateData() {
   const [activeTab, setActiveTab] = useState(0);
+  const [mode, setMode] = useState<'records' | 'file'>('records');
   const { selectedSubmodel } = useAppSelector(state => state.submodelSlice);
   const { t } = useTranslation();
 
@@ -91,64 +93,85 @@ export default function CreateData() {
         {t('content.provider.heading')}
       </Typography>
       <SelectedUseCases />
-      <Typography variant="body1">{t('content.provider.description_1')}</Typography>
-      <Typography variant="body1">{t('content.provider.description_2')}</Typography>
-      <ul style={{ margin: 0 }}>
-        <li>
-          <Typography variant="body1">{t('content.provider.description_2_1')}</Typography>
-        </li>
-        <li>
-          <Typography variant="body1">{t('content.provider.description_2_2')}</Typography>
-        </li>
-      </ul>
-      <Grid container spacing={2} mt={1} mb={3} display={'flex'} alignItems={'flex-end'}>
-        <Grid item xs={3}>
-          <SelectSubmodel />
-        </Grid>
-        {!isEmpty(selectedSubmodel) ? (
-          <Grid item xs={6}>
-            <DownloadSamples submodel={selectedSubmodel.value} name={selectedSubmodel.title} />
-          </Grid>
-        ) : null}
-      </Grid>
-      {!isEmpty(selectedSubmodel) && selectedSubmodel.enabled === false ? <ModelNotEnabled /> : null}
-      {!isEmpty(selectedSubmodel) ? (
-        <Box>
-          <CustomAccordion
-            items={[
-              {
-                children: <SubmodelInfo />,
-                color: 'background.background07',
-                expanded: false,
-                icon: null,
-                id: 'panel-1',
-                onChange: () => {},
-                title: t('content.provider.previewTableTitle'),
-                sx: {
-                  marginTop: 30,
-                },
-              },
-            ]}
-          />
-          <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-            <Tabs value={activeTab} onChange={handleChange} aria-label="upload types: tabs" sx={{ pt: 0 }}>
-              <Tab label={t('content.provider.uploadFile')} />
-              <Tab label={t('content.provider.table')} />
-            </Tabs>
-          </Box>
-          <Box>
-            <TabPanel value={activeTab} index={0}>
-              <UploadFile />
-            </TabPanel>
-            <TabPanel value={activeTab} index={1}>
-              <SubmodelDataTable />
-            </TabPanel>
-          </Box>
-        </Box>
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        color="primary"
+        value={mode}
+        onChange={(_, value) => value && setMode(value)}
+        sx={{ mb: 3 }}
+      >
+        <ToggleButton value="records" data-testid="mode-records">
+          {t('content.provider.fileMode.records')}
+        </ToggleButton>
+        <ToggleButton value="file" data-testid="mode-file">
+          {t('content.provider.fileMode.file')}
+        </ToggleButton>
+      </ToggleButtonGroup>
+      {mode === 'file' ? (
+        <PublishFile />
       ) : (
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px' }}>
-          <Typography variant="body1">{t('content.provider.selectSubmodel')}</Typography>
-        </Box>
+        <>
+          <Typography variant="body1">{t('content.provider.description_1')}</Typography>
+          <Typography variant="body1">{t('content.provider.description_2')}</Typography>
+          <ul style={{ margin: 0 }}>
+            <li>
+              <Typography variant="body1">{t('content.provider.description_2_1')}</Typography>
+            </li>
+            <li>
+              <Typography variant="body1">{t('content.provider.description_2_2')}</Typography>
+            </li>
+          </ul>
+          <Grid container spacing={2} mt={1} mb={3} display={'flex'} alignItems={'flex-end'}>
+            <Grid item xs={3}>
+              <SelectSubmodel />
+            </Grid>
+            {!isEmpty(selectedSubmodel) ? (
+              <Grid item xs={6}>
+                <DownloadSamples submodel={selectedSubmodel.value} name={selectedSubmodel.title} />
+              </Grid>
+            ) : null}
+          </Grid>
+          {!isEmpty(selectedSubmodel) && selectedSubmodel.enabled === false ? <ModelNotEnabled /> : null}
+          {!isEmpty(selectedSubmodel) ? (
+            <Box>
+              <CustomAccordion
+                items={[
+                  {
+                    children: <SubmodelInfo />,
+                    color: 'background.background07',
+                    expanded: false,
+                    icon: null,
+                    id: 'panel-1',
+                    onChange: () => {},
+                    title: t('content.provider.previewTableTitle'),
+                    sx: {
+                      marginTop: 30,
+                    },
+                  },
+                ]}
+              />
+              <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                <Tabs value={activeTab} onChange={handleChange} aria-label="upload types: tabs" sx={{ pt: 0 }}>
+                  <Tab label={t('content.provider.uploadFile')} />
+                  <Tab label={t('content.provider.table')} />
+                </Tabs>
+              </Box>
+              <Box>
+                <TabPanel value={activeTab} index={0}>
+                  <UploadFile />
+                </TabPanel>
+                <TabPanel value={activeTab} index={1}>
+                  <SubmodelDataTable />
+                </TabPanel>
+              </Box>
+            </Box>
+          ) : (
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px' }}>
+              <Typography variant="body1">{t('content.provider.selectSubmodel')}</Typography>
+            </Box>
+          )}
+        </>
       )}
     </>
   );

@@ -10,7 +10,7 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 | --- | --- | --- |
 | 1 | API base and errors, roles from `GET /me` instead of permissions, use cases from model tags, company status notice | done |
 | 2 | Provider upload: semantic models, templates, records upload (CSV, Excel, JSON), manual entry, Help page | done |
-| 2b | File mode: publish any file as-is (PDF, ...) with a title | |
+| 2b | File mode: publish any file as-is (PDF, ...) with a title | done |
 | 3 | Upload history: jobs and their rows, delete, download of the original | done |
 | 4 | Policies: partner DIDs, policy templates; the Policy Hub page goes | done |
 | 5 | Consumer: partner search, catalog, negotiation and transfer or consume job, downloads | done (catalog flow) |
@@ -93,3 +93,9 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 - **Retire (provider).** `POST /agreements/{id}/retire` stops the use of an agreement on the company's data; it replaces the old cancel. Retired agreements stay listed.
 - **Terminate (consumer).** The consumer page lists negotiations not yet `FINALIZED` or `TERMINATED` (`GET /negotiations`) with a terminate button (`POST /negotiations/{id}/terminate`); it replaces the old decline.
 - Removed: `features/consumer/{apiSlice,slice,types}.ts`, the old `ConsumerService` calls (`/query-data-offers`, `/subscribe-download-data-offers`, `/legal-entities`, `/connectors-discovery`, `/contract-agreements`), `components/dialogs/{OfferDetailsDialog,ConfirmTermsDialog,UsagePolicies}.tsx`, `helpers/ConsumerOfferHelper.tsx` and their tests.
+
+## Step 2b in detail
+
+- Create Data starts with a choice: "Records of a semantic model" (Step 2) or "A file as it is".
+- File mode takes any file (up to `REACT_APP_FILESIZE` and the backend's `SDE_MAX_UPLOAD_MB`), a title (required; the file name is proposed) and an optional description, then the same policy dialog as records. It sends `POST /datasets` as multipart with `mode=file`, `title`, `description`, `accessPolicyId` and `usagePolicyId` and no `semanticModelId` (the backend refuses one in file mode). The job publishes one asset and offer; the dialog says when the file is in the catalog.
+- Upload History lists file uploads with "File as-is" as model and without row counts; download and delete work as for records. Consumers see the file in the partner's catalog under its title and Consume Data downloads it byte for byte (checked with a PDF).

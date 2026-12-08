@@ -21,7 +21,13 @@
 import { IJobItem } from '../features/provider/history/types';
 import { IPartner, IPolicy, IPolicyInput } from '../features/provider/policies/types';
 import { ISemanticModel } from '../features/provider/submodels/types';
-import { IDatasetAccepted, IJob, IPolicyRef, IPublishRequest } from '../features/provider/upload/types';
+import {
+  IDatasetAccepted,
+  IJob,
+  IPolicyRef,
+  IPublishFileRequest,
+  IPublishRequest,
+} from '../features/provider/upload/types';
 import HttpService from './HttpService';
 
 const PAGE = 500; // the backend's largest page
@@ -78,6 +84,19 @@ class ProviderService extends HttpService {
     form.append('file', file);
     form.append('mode', 'records');
     form.append('semanticModelId', request.semanticModelId);
+    form.append('accessPolicyId', request.accessPolicyId);
+    form.append('usagePolicyId', request.usagePolicyId);
+    const res = await this.instance.post<IDatasetAccepted>('/datasets', form);
+    return res.data;
+  }
+
+  // File mode: any file is offered as it is, under a title, without a semantic model
+  public async publishFile(file: File, request: IPublishFileRequest): Promise<IDatasetAccepted> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('mode', 'file');
+    form.append('title', request.title);
+    if (request.description) form.append('description', request.description);
     form.append('accessPolicyId', request.accessPolicyId);
     form.append('usagePolicyId', request.usagePolicyId);
     const res = await this.instance.post<IDatasetAccepted>('/datasets', form);
