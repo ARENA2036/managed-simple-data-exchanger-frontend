@@ -41,10 +41,8 @@
       "heading": "Create Data",
       "description_1": "At first you need to select the data model you want to upload from 'Select Submodel'.",
       "description_2": "As second step you must select the way of uploading data:",
-      "description_2_1": "Upload File (via .csv-upload)",
+      "description_2_1": "Upload File (CSV, Excel or JSON)",
       "description_2_2": "Manual Entry (via direct input in table-format)",
-      "importantNotes": "Important Notes:",
-      "unsupportedSubmodels": "The following submodels are currently not supported:",
       "placeHolder": "Please select a submodel (use case) for creating data.",
       "selectSubmodel": "Select Submodel",
       "uploadFile": "Upload File",
@@ -57,11 +55,34 @@
       "deleteRow": "Delete row(s)",
       "previewTableTitle": "Preview of Submodel including help description",
       "uploadStep_1": "1. Choose the file you want to upload.",
-      "uploadStep_2": "2. Click on “Next Step – Configure Policies” to manage with whom to share your data and register the digital twin(s)",
-      "uploadStep_3": "3. Create a new policy or use and already created one",
+      "uploadStep_2": "2. Click on “Next Step – Configure Policies” and choose the access and usage policy for the data.",
+      "uploadStep_3": "3. Policies are created under “Policies”; the rows are published in the background and you can follow their status.",
       "manualStep_1": "1. For manual entries click 'add a row' and enter the values by clicking inside the respective fields.",
-      "manualInfo_1": "For creating new data leave the field 'UUID' empty.",
-      "manualInfo_2": "For updating existing data you need to enter the respective 'UUID' of the digital twin."
+      "manualInfo_1": "A new row gets a fresh catenaXId for a new digital twin.",
+      "manualInfo_2": "To add the data to an existing digital twin, enter the catenaXId of that part instead.",
+      "notEnabledShort": "not enabled",
+      "enableModel": "Enable for my company",
+      "notEnabled": "This model is not enabled for your company. A tenant admin of your company can enable it.",
+      "notEnabledAdmin": "This model is not enabled for your company yet. Enable it to publish data with it.",
+      "publish": {
+        "title": "Publish {{model}}",
+        "description": "Choose with whom the data is shared (access policy) and how it may be used (usage policy).",
+        "noPolicies": "Your company needs an access and a usage policy first. A tenant admin creates them under “Policies”.",
+        "accessPolicy": "Access policy",
+        "usagePolicy": "Usage policy",
+        "submit": "Publish",
+        "accepted": "The data was accepted. Its rows are published in the background; you can close this dialog.",
+        "row": "Row",
+        "field": "Field",
+        "problem": "Problem",
+        "status": {
+          "queued": "Waiting to be published…",
+          "running": "Publishing: {{succeeded}} of {{total}} rows done, {{failed}} failed…",
+          "succeeded": "Published: {{succeeded}} of {{total}} rows.",
+          "partially_failed": "Published {{succeeded}} of {{total}} rows; {{failed}} failed.",
+          "failed": "Publishing failed: {{failed}} of {{total}} rows failed."
+        }
+      }
     },
     "recurringUpload": {
       "description": "You can utilize the SDE  for automated CSV file uploads. You must use the SFTP/ObjectStorage (e.g. S3, Minio)  interface to transfer your CSV files to cloud storage. The SDE will then upload the CSV files according to the parameters here."
@@ -111,9 +132,9 @@
     },
     "help": {
       "description": "Learn more about the supported digital twin submodels and download respective templates & samples.",
-      "rules1": "The file must be a file of type CSV (.csv extension).",
-      "rules2": "Data fields must be separated by a semicolon (;).",
-      "rules3": "All data fields must be present even if empty."
+      "rules1": "Upload CSV (.csv), Excel (.xlsx, first sheet) or JSON (.json, an array of records in the model's shape).",
+      "rules2": "Columns are the dotted paths of the template; CSV may use a comma or a semicolon.",
+      "rules3": "Leave optional fields empty; mandatory fields (true) must be filled in every row."
     },
     "consumeData": {
       "description": "Discover the data offer catalog of other Catena-X member companies. You can select an interesting offer and subscribe to it.",
@@ -165,11 +186,11 @@
     "common": {
       "loading": "Loading...",
       "downloading": "Downloading...",
+      "csvTemplate": "Template CSV",
+      "xlsxTemplate": "Template Excel",
       "or": "or",
       "noData": "No data available!",
       "noResults": "No results found!",
-      "sampleCsv": "Sample CSV",
-      "sampleTemplate": "Template CSV",
       "copyHeaders": "Copy headers to clipboard",
       "rules": "Rules",
       "enterValue": "Enter a value",

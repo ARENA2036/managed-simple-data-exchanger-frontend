@@ -41,10 +41,8 @@
       "heading": "Ein Datenangebot erstellen",
       "description_1": "Um Daten bereitzustellen müssen Sie im ersten Schritt das semantische Modell auswählen, dass Sie als Vorlage befüllen möchten.",
       "description_2": "Im Anschluss haben Sie zwei Möglichkeiten die Daten hochzuladen:",
-      "description_2_1": "Laden Sie eine vorgefüllte CSV-Datei hoch über „Datei-Upload“",
+      "description_2_1": "Laden Sie eine vorgefüllte Datei (CSV, Excel oder JSON) hoch über „Datei hochladen“",
       "description_2_2": "Erfassen Sie die Daten manuell über die „Manuelle Eingabe“",
-      "importantNotes": "Wichtige Hinweise:",
-      "unsupportedSubmodels": "Die folgenden Submodelle werden derzeit nicht unterstützt:",
       "selectSubmodel": "Submodel auswählen",
       "uploadFile": "Datei hochladen",
       "uploadedFile": "hochgeladene Datei",
@@ -57,11 +55,34 @@
       "deleteRow": "Zeile(n) löschen",
       "previewTableTitle": "Vorschau des semantischen Modells inkl. Beschreibung",
       "uploadStep_1": "1. Wählen Sie die Datei aus, welche hochgeladen werden soll",
-      "uploadStep_2": "2. Klicken Sie auf „Nächster Schritt – Policies konfigurieren“ um festzulegen wer die Daten (ggf. mit Einschränkungen) sehen darf und um die entsprechenden „Digitalen Zwillinge“ zu erzeugen/registrieren.",
-      "uploadStep_3": "3. Erstellen Sie eine neue Richtlinie oder verwenden Sie eine bereits erstellte.",
+      "uploadStep_2": "2. Klicken Sie auf „Nächster Schritt – Policies konfigurieren“ und wählen Sie die Zugriffs- und die Nutzungsrichtlinie für die Daten.",
+      "uploadStep_3": "3. Richtlinien werden unter „Policies“ angelegt; die Zeilen werden im Hintergrund veröffentlicht und Sie können den Status verfolgen.",
       "manualStep_1": "1. Klicken Sie auf „Zeile einfügen“ um die Daten für eine neue Zeile erfassen zu können. Zur Eingabe müssen Sie das entsprechende Feld anklicken",
-      "manualInfo_1": "Um einen neuen Datensatz (Digitalen Zwilling) anzulegen, lassen Sie das Feld UUID bitte leer",
-      "manualInfo_2": "Um einen bestehenden Datensatz zu aktualisieren, geben Sie bitte die UUID dieses Datensatzes (Digitaler Zwilling) an."
+      "manualInfo_1": "Eine neue Zeile erhält eine neue catenaXId für einen neuen Digitalen Zwilling.",
+      "manualInfo_2": "Um die Daten einem bestehenden Digitalen Zwilling hinzuzufügen, geben Sie stattdessen die catenaXId dieses Teils an.",
+      "notEnabledShort": "nicht aktiviert",
+      "enableModel": "Für mein Unternehmen aktivieren",
+      "notEnabled": "Dieses Modell ist für Ihr Unternehmen nicht aktiviert. Ein Tenant-Admin Ihres Unternehmens kann es aktivieren.",
+      "notEnabledAdmin": "Dieses Modell ist für Ihr Unternehmen noch nicht aktiviert. Aktivieren Sie es, um damit Daten zu veröffentlichen.",
+      "publish": {
+        "title": "{{model}} veröffentlichen",
+        "description": "Wählen Sie, mit wem die Daten geteilt werden (Zugriffsrichtlinie) und wie sie genutzt werden dürfen (Nutzungsrichtlinie).",
+        "noPolicies": "Ihr Unternehmen braucht zuerst eine Zugriffs- und eine Nutzungsrichtlinie. Ein Tenant-Admin legt sie unter „Policies“ an.",
+        "accessPolicy": "Zugriffsrichtlinie",
+        "usagePolicy": "Nutzungsrichtlinie",
+        "submit": "Veröffentlichen",
+        "accepted": "Die Daten wurden angenommen. Die Zeilen werden im Hintergrund veröffentlicht; Sie können diesen Dialog schließen.",
+        "row": "Zeile",
+        "field": "Feld",
+        "problem": "Problem",
+        "status": {
+          "queued": "Wartet auf Veröffentlichung…",
+          "running": "Wird veröffentlicht: {{succeeded}} von {{total}} Zeilen fertig, {{failed}} fehlgeschlagen…",
+          "succeeded": "Veröffentlicht: {{succeeded}} von {{total}} Zeilen.",
+          "partially_failed": "{{succeeded}} von {{total}} Zeilen veröffentlicht; {{failed}} fehlgeschlagen.",
+          "failed": "Veröffentlichung fehlgeschlagen: {{failed}} von {{total}} Zeilen fehlgeschlagen."
+        }
+      }
     },
     "policies": {
       "title": "Policies",
@@ -108,9 +129,9 @@
     },
     "help": {
       "description": "Erfahren sie mehr über die unterstützten Digital Twin Submodelle und downloaden sie Templates & Beispiele.",
-      "rules1": "Die Datei muss vom Typ CSV sein (.csv Endung).",
-      "rules2": "Datenfelder müssen durch Semikolon getrennt sein (;).",
-      "rules3": "Alle Datenfelder müssen vorhanden sein, auch wenn leer."
+      "rules1": "Laden Sie CSV (.csv), Excel (.xlsx, erstes Blatt) oder JSON (.json, ein Array von Datensätzen in der Form des Modells) hoch.",
+      "rules2": "Die Spalten sind die Punkt-Pfade der Vorlage; CSV darf Komma oder Semikolon verwenden.",
+      "rules3": "Lassen Sie optionale Felder leer; Pflichtfelder (true) müssen in jeder Zeile gefüllt sein."
     },
     "consumeData": {
       "description": "Entdecken sie die Datenangebote bzw. Datenkataloge anderer Catena-X Mitgliedsunternehmen. Sie können interessante Datenangebote auswählen und abonnieren.",
@@ -162,11 +183,11 @@
     "common": {
       "loading": "Laden...",
       "downloading": "Downloaden...",
+      "csvTemplate": "Vorlage CSV",
+      "xlsxTemplate": "Vorlage Excel",
       "or": "or",
       "noData": "Keine Daten verfügbar!",
       "noResults": "Nichts gefunden!",
-      "sampleCsv": "Beispiel CSV",
-      "sampleTemplate": "Formblatt CSV",
       "copyHeaders": "Kopiere Überschriften nach Zwischenablage",
       "rules": "Regeln",
       "enterValue": "Wert eingeben",

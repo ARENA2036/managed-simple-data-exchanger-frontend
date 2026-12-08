@@ -20,55 +20,45 @@
 import { LoadingButton } from '@arena2036/portal-shared-components-arena-x';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { Stack } from '@mui/material';
+import saveAs from 'file-saver';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { csvFileDownload } from '../helpers/FileDownloadHelper';
-import AppService from '../services/appService';
+import ProviderService from '../services/ProviderService';
 
-export default function DownloadSamples({ submodel }: Readonly<{ submodel: string }>) {
-  const [downloadingSample, setDownloadingSample] = useState(false);
-  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+type TemplateFormat = 'csv' | 'xlsx';
+
+// The model's template: one column per field as a dotted path; the Excel file describes each column.
+export default function DownloadSamples({ submodel, name }: Readonly<{ submodel: string; name: string }>) {
+  const [downloading, setDownloading] = useState<TemplateFormat | null>(null);
   const { t } = useTranslation();
 
-  async function download(type: string) {
-    if (type === 'sample') {
-      setDownloadingSample(true);
-    } else if (type === 'template') {
-      setDownloadingTemplate(true);
-    }
+  async function download(format: TemplateFormat) {
+    setDownloading(format);
     try {
-      const { data } = await AppService.getInstance().downloadCSV(submodel, type);
-      if (data) {
-        const fileName = `${type}-${submodel}`;
-        csvFileDownload(data, fileName);
-      }
+      const { data } = await ProviderService.getInstance().getTemplate(submodel, format);
+      saveAs(data, `${name.replace(/[^A-Za-z0-9._-]+/g, '-')}-template.${format}`);
+    } catch {
+      // the error is shown by the HTTP service
     } finally {
-      setDownloadingSample(false);
-      setDownloadingTemplate(false);
+      setDownloading(null);
     }
   }
 
   return (
     <Stack direction={'row'} spacing={2}>
-      <LoadingButton
-        endIcon={<FileDownloadIcon />}
-        label={t('content.common.sampleCsv')}
-        loadIndicator={t('content.common.downloading')}
-        loading={downloadingSample}
-        onButtonClick={() => download('sample')}
-        size="small"
-        variant="outlined"
-      />
-      <LoadingButton
-        endIcon={<FileDownloadIcon />}
-        label={t('content.common.sampleTemplate')}
-        loadIndicator={t('content.common.downloading')}
-        loading={downloadingTemplate}
-        onButtonClick={() => download('template')}
-        size="small"
-        variant="outlined"
-      />
+      {(['csv', 'xlsx'] as TemplateFormat[]).map(format => (
+        <LoadingButton
+          key={format}
+          endIcon={<FileDownloadIcon />}
+          label={t(`content.common.${format}Template`)}
+          loadIndicator={t('content.common.downloading')}
+          loading={downloading === format}
+          onButtonClick={() => download(format)}
+          size="small"
+          variant="outlined"
+        />
+      ))}
     </Stack>
   );
 }

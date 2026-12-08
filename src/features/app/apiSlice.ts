@@ -62,7 +62,7 @@ export const apiSlice = createApi({
       query: () => {
         return {
           url: '/semantic-models',
-          params: { limit: 200 },
+          params: { limit: 500 }, // the backend's largest page
         };
       },
       async onQueryStarted(_, { dispatch, queryFulfilled }) {

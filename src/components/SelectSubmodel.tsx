@@ -30,32 +30,35 @@ import { useAppDispatch, useAppSelector } from '../features/store';
 
 const SelectSubmodel = () => {
   const { submodelList, selectedSubmodel } = useAppSelector(state => state.submodelSlice);
-  const { selectedUseCases } = useAppSelector(state => state.appSlice);
+  const { selectedTags } = useAppSelector(state => state.appSlice);
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
 
   const handleTypeChange = useCallback(
     async (item: any) => {
-      const normalized: ISubmodelList = item && 'id' in item && 'title' in item && 'value' in item
-        ? item
-        : {
-            id: item?.id ?? item?.value,
-            title: item?.label ?? item?.value ?? '',
-            value: item?.value ?? '',
-          };
+      const normalized: ISubmodelList =
+        item && 'id' in item && 'title' in item && 'value' in item
+          ? item
+          : {
+              id: item?.id ?? item?.value,
+              title: item?.label ?? item?.value ?? '',
+              value: item?.value ?? '',
+            };
 
-      dispatch(setSelectedSubmodel(normalized));
+      // the list item without the "not enabled" note of the dropdown
+      const model = submodelList.find(e => e.value === normalized.value) ?? normalized;
+      dispatch(setSelectedSubmodel(model));
       dispatch(fetchSubmodelDetails(normalized.value));
       // clearing the selected files and rows
       dispatch(clearRows());
       dispatch(removeSelectedFiles());
     },
-    [dispatch],
+    [dispatch, submodelList],
   );
 
   useEffect(() => {
-    dispatch(fetchSubmodelList(selectedUseCases));
-  }, [dispatch, selectedUseCases]);
+    dispatch(fetchSubmodelList(selectedTags));
+  }, [dispatch, selectedTags]);
 
   return (
     <SelectList
@@ -63,7 +66,9 @@ const SelectSubmodel = () => {
       label={t('content.provider.selectSubmodel')}
       defaultValue={selectedSubmodel}
       onChangeItem={e => handleTypeChange(e)}
-      items={submodelList}
+      items={submodelList.map(e =>
+        e.enabled === false ? { ...e, title: `${e.title} (${t('content.provider.notEnabledShort')})` } : e,
+      )}
       placeholder={t('content.provider.selectSubmodel')}
       disableClearable={true}
     />

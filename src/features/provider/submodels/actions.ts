@@ -22,37 +22,21 @@ import { createAsyncThunk } from '@reduxjs/toolkit';
 import ProviderService from '../../../services/ProviderService';
 import { setPageLoading } from '../../app/slice';
 
-const fetchSubmodelList = createAsyncThunk('/submodel/list', async (params: unknown, { dispatch }) => {
+// The semantic models of the selected use cases (their tags), enabled ones first.
+const fetchSubmodelList = createAsyncThunk('/submodel/list', async (tags: string[], { dispatch }) => {
   try {
     dispatch(setPageLoading(true));
-    const res = await ProviderService.getInstance().getSubmodelList(params);
-    return res;
-  } catch (error) {
-    console.log('api call error:', error);
+    return await ProviderService.getInstance().getSemanticModels(tags);
   } finally {
     dispatch(setPageLoading(false));
   }
 });
-const fetchSubmodelDetails = createAsyncThunk('/submodel/details', async (params: string, { dispatch }) => {
+const fetchSubmodelDetails = createAsyncThunk('/submodel/details', async (id: string, { dispatch }) => {
   try {
     dispatch(setPageLoading(true));
-    const res = await ProviderService.getInstance().getSubmodelDetails(params);
-    return res;
-  } catch (error) {
-    console.log('api call error:', error);
+    return await ProviderService.getInstance().getSemanticModel(id);
   } finally {
     dispatch(setPageLoading(false));
   }
 });
-const fetchAllSubmodels = createAsyncThunk('/submodel/all', async (_, { dispatch }) => {
-  try {
-    dispatch(setPageLoading(true));
-    const res = await ProviderService.getInstance().getAllSchemas();
-    return res;
-  } catch (error) {
-    console.log('api call error:', error);
-  } finally {
-    dispatch(setPageLoading(false));
-  }
-});
-export { fetchAllSubmodels, fetchSubmodelDetails, fetchSubmodelList };
+export { fetchSubmodelDetails, fetchSubmodelList };

@@ -20,16 +20,19 @@
 import { Button } from '@arena2036/portal-shared-components-arena-x';
 import { Box } from '@mui/material';
 import { DataGrid, GridCellEditCommitParams, GridRowId } from '@mui/x-data-grid';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { addRows, deleteRows, setRows, setSelectionModel } from '../features/provider/submodels/slice';
+import { addRows, clearRows, deleteRows, setRows, setSelectionModel } from '../features/provider/submodels/slice';
 import { useAppDispatch, useAppSelector } from '../features/store';
-import { schemaValidator } from '../helpers/SchemaValidator';
+import { toCsv } from '../helpers/SchemaFields';
 import InfoSteps from './InfoSteps';
+import PublishDialog, { PublishSource } from './provider/PublishDialog';
 import UploadInfo from './provider/UploadInfo';
 
 export default function DataTable() {
-  const { columns, rows, selectionModel, selectedRows } = useAppSelector(state => state.submodelSlice);
+  const { columns, fields, rows, selectionModel, selectedRows } = useAppSelector(state => state.submodelSlice);
+  const [source, setSource] = useState<PublishSource | null>(null);
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
 
@@ -52,7 +55,19 @@ export default function DataTable() {
           </Button>
         </Box>
         <Box>
-          <Button variant="contained" size="small" disabled={!rows.length} onClick={() => schemaValidator(rows)}>
+          <Button
+            variant="contained"
+            size="small"
+            disabled={!rows.length}
+            onClick={() =>
+              setSource({
+                csv: toCsv(
+                  fields.map(f => f.path),
+                  rows,
+                ),
+              })
+            }
+          >
             {t('content.policies.configure')}
           </Button>
         </Box>
@@ -101,6 +116,14 @@ export default function DataTable() {
         icon="tips"
         steps={['content.provider.manualInfo_1', 'content.provider.manualInfo_2']}
         sx={{ mt: 3 }}
+      />
+      <PublishDialog
+        open={source !== null}
+        source={source}
+        onClose={published => {
+          setSource(null);
+          if (published) dispatch(clearRows());
+        }}
       />
     </Box>
   );

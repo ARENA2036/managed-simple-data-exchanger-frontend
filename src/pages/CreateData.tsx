@@ -21,19 +21,60 @@
  ********************************************************************************/
 
 import { CustomAccordion, Tab, TabPanel, Tabs, Typography } from '@arena2036/portal-shared-components-arena-x';
-import { Box, Grid } from '@mui/material';
+import { Alert, Box, Button, Grid } from '@mui/material';
 import { isEmpty } from 'lodash';
 import { SyntheticEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DownloadSamples from '../components/DownloadSamples';
-import AddEditPolicy from '../components/policies/AddEditPolicy';
 import SelectedUseCases from '../components/SelectedUseCases';
 import SelectSubmodel from '../components/SelectSubmodel';
 import SubmodelDataTable from '../components/SubmodelDataTable';
 import SubmodelInfo from '../components/SubmodelInfo';
 import UploadFile from '../components/UploadFile';
-import { useAppSelector } from '../features/store';
+import { setSelectedSubmodelEnabled } from '../features/provider/submodels/slice';
+import { useAppDispatch, useAppSelector } from '../features/store';
+import { ROLES } from '../helpers/RoleHelper';
+import ProviderService from '../services/ProviderService';
+
+// Records can only be published for models enabled for the company; a tenant admin enables them.
+function ModelNotEnabled() {
+  const { selectedSubmodel } = useAppSelector(state => state.submodelSlice);
+  const { roles } = useAppSelector(state => state.appSlice);
+  const [enabling, setEnabling] = useState(false);
+  const dispatch = useAppDispatch();
+  const { t } = useTranslation();
+  const isAdmin = roles.includes(ROLES.tenantAdmin);
+
+  const enable = async () => {
+    setEnabling(true);
+    try {
+      await ProviderService.getInstance().setModelEnabled(selectedSubmodel.value, true);
+      dispatch(setSelectedSubmodelEnabled());
+    } catch {
+      // the error is shown by the HTTP service
+    } finally {
+      setEnabling(false);
+    }
+  };
+
+  return (
+    <Alert
+      severity="warning"
+      sx={{ mb: 3 }}
+      data-testid="model-not-enabled"
+      action={
+        isAdmin ? (
+          <Button color="inherit" size="small" disabled={enabling} onClick={enable}>
+            {t('content.provider.enableModel')}
+          </Button>
+        ) : undefined
+      }
+    >
+      {t(isAdmin ? 'content.provider.notEnabledAdmin' : 'content.provider.notEnabled')}
+    </Alert>
+  );
+}
 
 export default function CreateData() {
   const [activeTab, setActiveTab] = useState(0);
@@ -60,64 +101,17 @@ export default function CreateData() {
           <Typography variant="body1">{t('content.provider.description_2_2')}</Typography>
         </li>
       </ul>
-
-      <Box mt={3} mb={3}>
-        <Typography
-          variant="h6"
-          sx={{
-            color: 'warning.main',
-            fontWeight: 600,
-            mb: 1,
-          }}
-        >
-          {t('content.provider.importantNotes')}
-        </Typography>
-
-        <Typography
-          variant="body1"
-          sx={{ color: 'warning.main', mb: 0.5 }}
-        >
-          {t('content.provider.unsupportedSubmodels')}
-        </Typography>
-
-        <ul
-          style={{
-            marginTop: 0,
-            color: '#F57C00',
-          }}
-        >
-          <li>
-            <Typography variant="body1" color="warning.main">
-              Single Level BOM As Built
-            </Typography>
-          </li>
-          <li>
-            <Typography variant="body1" color="warning.main">
-              Single Level BOM As Planned
-            </Typography>
-          </li>
-          <li>
-            <Typography variant="body1" color="warning.main">
-              Single Level Usage As Built
-            </Typography>
-          </li>
-          <li>
-            <Typography variant="body1" color="warning.main">
-              Product Carbon Footprint
-            </Typography>
-          </li>
-        </ul>
-      </Box>
-      <Grid container spacing={2} mb={3} display={'flex'} alignItems={'flex-end'}>
+      <Grid container spacing={2} mt={1} mb={3} display={'flex'} alignItems={'flex-end'}>
         <Grid item xs={3}>
           <SelectSubmodel />
         </Grid>
         {!isEmpty(selectedSubmodel) ? (
           <Grid item xs={6}>
-            <DownloadSamples submodel={selectedSubmodel.value} />
+            <DownloadSamples submodel={selectedSubmodel.value} name={selectedSubmodel.title} />
           </Grid>
         ) : null}
       </Grid>
+      {!isEmpty(selectedSubmodel) && selectedSubmodel.enabled === false ? <ModelNotEnabled /> : null}
       {!isEmpty(selectedSubmodel) ? (
         <Box>
           <CustomAccordion
@@ -128,7 +122,7 @@ export default function CreateData() {
                 expanded: false,
                 icon: null,
                 id: 'panel-1',
-                onChange: () => { },
+                onChange: () => {},
                 title: t('content.provider.previewTableTitle'),
                 sx: {
                   marginTop: 30,
@@ -156,7 +150,6 @@ export default function CreateData() {
           <Typography variant="body1">{t('content.provider.selectSubmodel')}</Typography>
         </Box>
       )}
-      <AddEditPolicy />
     </>
   );
 }

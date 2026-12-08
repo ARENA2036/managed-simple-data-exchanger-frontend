@@ -34,14 +34,6 @@ class AppService extends HttpService {
     return this.classInstance;
   }
 
-  public async downloadCSV(submodel: string, type: string) {
-    const res = await this.instance({
-      method: 'GET',
-      url: `/submodels/csvfile/${submodel}?type=${type}`,
-    });
-    return res;
-  }
-
   public async downloadHistory(submodel: string, processId: string) {
     const res = await this.instance({
       method: 'GET',

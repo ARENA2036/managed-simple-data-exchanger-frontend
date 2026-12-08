@@ -52,8 +52,8 @@ describe('use cases from semantic model tags', () => {
   it('collects distinct tags, sorted, named like the tile images', () => {
     const page = { items: [{ tags: ['traceability', 'circular-economy'] }, { tags: ['Traceability'] }, {}] };
     expect(UseCaseSelectionModel.fromSemanticModels(page)).toEqual([
-      { id: 'circulareconomy', title: 'Circular Economy', checked: false },
-      { id: 'traceability', title: 'Traceability', checked: false },
+      { id: 'circulareconomy', tag: 'circular-economy', title: 'Circular Economy', checked: false },
+      { id: 'traceability', tag: 'traceability', title: 'Traceability', checked: false },
     ]);
     expect(UseCaseSelectionModel.fromSemanticModels(undefined)).toEqual([]);
   });

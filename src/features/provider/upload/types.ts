@@ -18,10 +18,47 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-import { ProcessReport } from '../../../models/ProcessReport';
-
 export interface IUploadFileSlice {
-  currentUploadData: ProcessReport;
-  uploadStatus: boolean;
   selectedFiles: File[];
+  uploadStatus: boolean;
 }
+
+// GET /api/v1/policies (only what the upload needs)
+export interface IPolicyRef {
+  id: string;
+  name: string;
+  type: 'access' | 'usage';
+}
+
+export interface IPublishRequest {
+  semanticModelId: string;
+  accessPolicyId: string;
+  usagePolicyId: string;
+}
+
+// 202 of POST /datasets and /datasets/inline: the rows are published by a job
+export interface IDatasetAccepted {
+  datasetId: string;
+  jobId: string;
+  mediaType: string;
+  sizeBytes: number;
+}
+
+// 422 invalid-records: the rows that do not match the model
+export interface IRowError {
+  row: number;
+  path: string;
+  message: string;
+}
+
+export interface IJob {
+  id: string;
+  type: string;
+  status: 'queued' | 'running' | 'succeeded' | 'partially_failed' | 'failed';
+  datasetId: string | null;
+  counts: Record<string, number>;
+  error: string | null;
+  errors?: { row: number; status: string; path: string | null; message: string | null }[] | null;
+}
+
+export const JOB_DONE = ['succeeded', 'partially_failed', 'failed'];

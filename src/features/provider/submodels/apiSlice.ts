@@ -2,7 +2,7 @@
  * Copyright (c) 2022,2024 T-Systems International GmbH
  * Copyright (c) 2025 ARENA2036 e.V.
  * Copyright (c) 2022,2024 Contributors to the Eclipse Foundation
- * 
+ *
  * See the NOTICE file(s) distributed with this work for additional
  * information regarding copyright ownership.
  *
@@ -19,49 +19,41 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
-
+import { leafFields } from '../../../helpers/SchemaFields';
+import ProviderService from '../../../services/ProviderService';
 import { apiSlice } from '../../app/apiSlice';
 import { setPageLoading } from '../../app/slice';
+import { HelpPageData } from './types';
 
+// The field reference of the models the company can publish (enabled ones of the selected use cases).
 export const helpApiSlice = apiSlice.injectEndpoints({
   endpoints: builder => ({
-    getHelpPageData: builder.query({
-      query: params => {
-        return {
-          url: '/submodels/schema-details',
-          params,
-        };
-      },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      transformResponse: (response: any[]) => {
-        if (!Array.isArray(response)) return [];
-
-        return response.map(submodel => {
-          const properties = submodel?.items?.properties ?? {};
-          const required = submodel?.items?.required ?? [];
-
-          return {
-            name: `${submodel.title} - ${submodel.version}`,
-            description: submodel.description,
-            id: submodel.id,
-            rows: Object.entries(properties).map(([key, value]: any, index) => ({
-              id: index,
-              name: key,
-              mandatory: required.includes(key) ? "true" : "false",
-              order: index + 1,
-              description: value?.description ?? "",
-            })),
-          };
-        });
-      },
-      async onQueryStarted(args, { dispatch, queryFulfilled }) {
+    getHelpPageData: builder.query<HelpPageData[], { tags: string[] }>({
+      async queryFn({ tags }, { dispatch }) {
         dispatch(setPageLoading(true));
-
         try {
-          await queryFulfilled;
-        } catch (err) {
-          console.error("getHelpPageData error:", err);
-          return;
+          const service = ProviderService.getInstance();
+          const models = (await service.getSemanticModels(tags)).filter(m => m.enabled !== false);
+          const data = await Promise.all(
+            models.map(async ({ id }) => {
+              const model = await service.getSemanticModel(id);
+              return {
+                id: model.id,
+                name: `${model.name} ${model.version}`,
+                description: model.description ?? '',
+                rows: leafFields(model.jsonSchema ?? {}).map((field, index) => ({
+                  id: index,
+                  name: field.path,
+                  mandatory: String(field.required),
+                  order: index + 1,
+                  description: field.description ?? '',
+                })),
+              };
+            }),
+          );
+          return { data };
+        } catch {
+          return { error: { status: 'FETCH_ERROR', error: 'semantic models' } };
         } finally {
           dispatch(setPageLoading(false));
         }

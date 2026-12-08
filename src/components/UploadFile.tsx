@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /********************************************************************************
  * Copyright (c) 2022,2024 T-Systems International GmbH
  * Copyright (c) 2025 ARENA2036 e.V.
@@ -21,54 +20,37 @@
  ********************************************************************************/
 import { Button, DropArea, DropPreview, UploadStatus } from '@arena2036/portal-shared-components-arena-x';
 import { Box } from '@mui/material';
-import { isEqual } from 'lodash';
+import { useState } from 'react';
 import { FileRejection, useDropzone } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
 
-import { FileSize, FileType } from '../enums';
-import { setPageLoading } from '../features/app/slice';
+import { FileSize } from '../enums';
 import { setSnackbarMessage } from '../features/notification/slice';
-import { setPolicyData, setPolicyDialog, setPolicyDialogType } from '../features/provider/policies/slice';
 import { removeSelectedFiles, setSelectedFiles, setUploadStatus } from '../features/provider/upload/slice';
 import { useAppDispatch, useAppSelector } from '../features/store';
 import { Config } from '../utils/config';
-import { DEFAULT_POLICY_DATA } from '../utils/constants';
 import { trimText } from '../utils/utils';
+import PublishDialog from './provider/PublishDialog';
 import UploadInfo from './provider/UploadInfo';
+
+// Records files: the backend reads CSV (',' or ';'), Excel (first sheet) and JSON and checks every row.
+const RECORD_FILES = {
+  'text/csv': ['.csv'],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+  'application/json': ['.json'],
+};
 
 export default function UploadFile() {
   const { selectedFiles, uploadStatus } = useAppSelector(state => state.uploadFileSlice);
-  const { row } = useAppSelector(state => state.submodelSlice);
+  const [publishing, setPublishing] = useState(false);
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
 
-  function csvValidation(file: File) {
-    const reader = new FileReader();
-    reader.onload = async function (e) {
-      // Access to content with e.target.result
-      const fileData: any = e.target.result;
-      // seperate header from first row and columns from rest all
-      const [header] = fileData.split('\n').map((item: any) => item.trim().split(';'));
-      const validateHeaders = isEqual(header, Object.keys(row));
-      if (validateHeaders) dispatch(setSelectedFiles(file));
-      else dispatch(setSnackbarMessage({ type: 'error', message: 'alerts.incorrectColumns' }));
-    };
-    reader.readAsText(file);
-  }
-
   const handleFiles = (file: File) => {
     dispatch(setUploadStatus(false));
-    dispatch(setPageLoading(false));
     const maxFileSize = parseInt(Config.REACT_APP_FILESIZE);
-    if (file.size < maxFileSize) {
-      if (file.type === FileType.csv) csvValidation(file);
-      else
-        dispatch(
-          setSnackbarMessage({
-            message: 'alerts.invalidFile',
-            type: 'error',
-          }),
-        );
+    if (!maxFileSize || file.size < maxFileSize) {
+      dispatch(setSelectedFiles(file));
     } else {
       dispatch(
         setSnackbarMessage({
@@ -87,9 +69,7 @@ export default function UploadFile() {
   const { getRootProps, getInputProps } = useDropzone({
     onDrop,
     maxFiles: 1,
-    accept: {
-      'text/csv': ['.csv'],
-    },
+    accept: RECORD_FILES,
   });
 
   const fileSize = (size: number) => {
@@ -112,16 +92,7 @@ export default function UploadFile() {
           height: '100%',
         }}
       >
-        <Button
-          disabled={!selectedFiles.length}
-          size="small"
-          variant="contained"
-          onClick={() => {
-            dispatch(setPolicyDialogType('FileWithPolicy'));
-            dispatch(setPolicyData(DEFAULT_POLICY_DATA));
-            dispatch(setPolicyDialog(true));
-          }}
-        >
+        <Button disabled={!selectedFiles.length} size="small" variant="contained" onClick={() => setPublishing(true)}>
           {t('content.policies.configure')}
         </Button>
       </Box>
@@ -162,6 +133,14 @@ export default function UploadFile() {
         </Box>
       </Box>
       <UploadInfo />
+      <PublishDialog
+        open={publishing}
+        source={selectedFiles.length ? { file: selectedFiles[0] } : null}
+        onClose={published => {
+          setPublishing(false);
+          if (published) dispatch(removeSelectedFiles());
+        }}
+      />
     </>
   );
 }

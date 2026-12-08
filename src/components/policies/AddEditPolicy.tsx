@@ -23,7 +23,6 @@
 import { Dialog, DialogContent, DialogHeader, Typography } from '@arena2036/portal-shared-components-arena-x';
 import { useTranslation } from 'react-i18next';
 
-import { uploadFileWithPolicy, uploadTableWithPolicy } from '../../features/provider/policies/actions';
 import { useCreatePolicyMutation, useUpdatePolicyMutation  } from '../../features/provider/policies/apiSlice';
 import { setPolicyDialog } from '../../features/provider/policies/slice';
 import { useAppDispatch, useAppSelector } from '../../features/store';
@@ -39,12 +38,6 @@ function AddEditPolicyNew() {
   const onSubmit = async (formData: any) => {
     try {
       switch (policyDialogType) {
-        case 'FileWithPolicy':
-          await dispatch(uploadFileWithPolicy(formData));
-          break;
-        case 'TableWithPolicy':
-          await dispatch(uploadTableWithPolicy(formData));
-          break;
          case 'Add':
         await createPolicy(formData).unwrap();
         break;

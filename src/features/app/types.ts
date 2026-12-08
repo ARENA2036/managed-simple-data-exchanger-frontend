@@ -43,11 +43,13 @@ export interface IAppSlice {
   roles: string[];
   useCases: IUseCase[];
   selectedUseCases: string[];
+  selectedTags: string[]; // the checked use cases' model tags, to filter the semantic models
   useCaseNames: string[];
   sidebarExpanded: boolean;
 }
 export interface IUseCase {
   id: string;
+  tag?: string;
   title: string;
   checked?: boolean;
 }
@@ -74,6 +76,8 @@ export class UseCaseSelectionModel {
   static fromSemanticModels(page: ISemanticModelTags | undefined | null): IUseCase[] {
     const tags = new Set<string>();
     page?.items?.forEach(model => model.tags?.forEach(tag => tags.add(tag.toLowerCase())));
-    return [...tags].sort().map(tag => ({ id: tag.replace(/[^a-z0-9]/g, ''), title: toTitle(tag), checked: false }));
+    return [...tags]
+      .sort()
+      .map(tag => ({ id: tag.replace(/[^a-z0-9]/g, ''), tag, title: toTitle(tag), checked: false }));
   }
 }

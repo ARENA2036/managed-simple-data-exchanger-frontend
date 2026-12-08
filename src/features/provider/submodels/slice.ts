@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /********************************************************************************
  * Copyright (c) 2022,2024 T-Systems International GmbH
  * Copyright (c) 2022,2024 Contributors to the Eclipse Foundation
@@ -21,16 +19,17 @@
  ********************************************************************************/
 import { GridSelectionModel, GridValidRowModel } from '@mui/x-data-grid';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { includes, indexOf } from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
 
+import { leafFields, SchemaField } from '../../../helpers/SchemaFields';
 import { fetchSubmodelDetails, fetchSubmodelList } from './actions';
-import { ISubmodelList, ISubmodelsSlice } from './types';
+import { ISemanticModel, ISubmodelList, ISubmodelsSlice } from './types';
 
 const initialState: ISubmodelsSlice = {
   selectedSubmodel: {} as ISubmodelList,
   submodelList: [],
-  submodelDetails: {},
+  submodelDetails: null,
+  fields: [],
   columns: [],
   rows: [],
   row: {},
@@ -42,15 +41,24 @@ const initialState: ISubmodelsSlice = {
   previewTableDescriptions: [],
 };
 
-const handleColumnTypes = (value: any) => {
-  if (value.type.includes('number')) {
-    return value.enum?.length ? 'singleSelect' : 'number';
-  } else if (value.type.includes('string')) {
-    return value.enum?.length ? 'singleSelect' : 'string';
-  } else {
-    return 'string';
-  }
+// Twins are identified by catenaXId; a new row gets a fresh one (the user may overwrite it).
+const TWIN_ID = 'catenaXId';
+
+const columnType = (field: SchemaField) => {
+  if (field.enum?.length) return 'singleSelect';
+  return /number|integer/.test(field.type) ? 'number' : 'string';
 };
+
+const display = (value: unknown) =>
+  value === undefined || value === null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+
+export const toListItem = (model: ISemanticModel): ISubmodelList => ({
+  id: model.id,
+  title: `${model.name} ${model.version}`,
+  value: model.id,
+  semanticId: model.semanticId,
+  enabled: model.enabled,
+});
 
 export const submodelSlice = createSlice({
   name: 'submodelSlice',
@@ -59,21 +67,25 @@ export const submodelSlice = createSlice({
     setSelectedSubmodel: (state, action: PayloadAction<ISubmodelList>) => {
       state.selectedSubmodel = action.payload;
     },
+    setSelectedSubmodelEnabled: state => {
+      state.selectedSubmodel = { ...state.selectedSubmodel, enabled: true };
+      state.submodelList = state.submodelList.map(item =>
+        item.value === state.selectedSubmodel.value ? state.selectedSubmodel : item,
+      );
+    },
     addRows: state => {
-      const genUUID = () => (includes(Object.keys(state.row), 'uuid') ? { uuid: `urn:uuid:${uuidv4()}` } : {});
-      state.rows = state.rows.concat({ rowId: state.rows.length, ...state.row, ...genUUID() });
+      const twinId = TWIN_ID in state.row ? { [TWIN_ID]: `urn:uuid:${uuidv4()}` } : {};
+      const rowId = state.rows.reduce((max, row) => Math.max(max, row.rowId + 1), 0);
+      state.rows = state.rows.concat({ rowId, ...state.row, ...twinId });
     },
     deleteRows: state => {
       const selectedIDs = new Set(state.selectionModel);
       state.rows = state.rows.filter(x => !selectedIDs.has(x.rowId));
     },
     setRows: (state, action: PayloadAction<GridValidRowModel>) => {
-      const { id, field, value, isEditable } = action.payload;
-      if (value === '' && isEditable) {
-        state.rows[id][field] = null;
-      } else {
-        state.rows[id][field] = value;
-      }
+      const { id, field, value } = action.payload;
+      const row = state.rows.find(r => r.rowId === id);
+      if (row) row[field] = value === '' ? null : value;
     },
     setSelectionModel: (state, action: PayloadAction<GridSelectionModel>) => {
       state.selectionModel = action.payload;
@@ -90,53 +102,52 @@ export const submodelSlice = createSlice({
   },
   extraReducers: builder => {
     builder.addCase(fetchSubmodelList.fulfilled, (state, { payload }) => {
-      const list = payload.map((e: { id: string; name: string; version: string }, index: number) => {
-        const item = { id: index, title: `${e.name} - ${e.version}`, value: e.id };
-        return item;
-      });
-      state.submodelList = list;
+      const sorted = [...payload].sort(
+        (a, b) => Number(b.enabled === true) - Number(a.enabled === true) || a.name.localeCompare(b.name),
+      );
+      state.submodelList = sorted.map(toListItem);
     });
     builder.addCase(fetchSubmodelDetails.pending, state => {
       state.row = {};
       state.rows = [];
+      state.fields = [];
+      state.columns = [];
     });
     builder.addCase(fetchSubmodelDetails.fulfilled, (state, { payload }) => {
-      state.submodelDetails = payload;
-      state.columns = Object.entries(payload.items.properties).map(([key, value]: any) => ({
-        field: key,
-        headerName: `${value.title}${indexOf(payload.items.required, key) > -1 ? '*' : ''}`,
+      const fields = leafFields(payload.jsonSchema ?? {});
+      state.submodelDetails = { ...payload, jsonSchema: null }; // the schema is only needed for the fields
+      state.fields = fields;
+      state.columns = fields.map(field => ({
+        field: field.path,
+        headerName: `${field.path}${field.required ? '*' : ''}`,
+        description: field.description,
         editable: true,
         sortable: false,
         flex: 1,
         headerAlign: 'left',
-        type: handleColumnTypes(value),
-        valueOptions: value.enum,
+        type: columnType(field),
+        valueOptions: field.enum as string[] | undefined,
         minWidth: 200,
       }));
-      Object.entries(payload.items.properties).forEach(([key, value]: any) => {
-        if (value.enum?.length) {
-          state.row[key] = '';
-        } else {
-          state.row[key] = null;
-        }
-      });
-      // for submodel description table
-      state.previewTableHeadings = ['Field name', ...Object.keys(payload.items.properties)];
-      state.previewTableDescriptions = Object.entries(payload.items.properties).map(
-        ([_key, value]: any) => value.description,
-      );
+      state.row = Object.fromEntries(fields.map(field => [field.path, field.enum?.length ? '' : null]));
+      // for the model description table
+      state.previewTableHeadings = ['Field name', ...fields.map(field => field.path)];
+      state.previewTableDescriptions = fields.map(field => field.description ?? '');
       state.previewTableData = [
-        ['Example entries', ...Object.entries(payload.items.properties).map(([_key, value]: any) => value.examples[0])],
-        [
-          'Mandatory',
-          ...Object.entries(payload.items.properties).map(([key, _value]: any) =>
-            indexOf(payload.items.required, key) > -1 ? 'true' : 'false',
-          ),
-        ],
+        ['Example entries', ...fields.map(field => display(field.example))],
+        ['Mandatory', ...fields.map(field => String(field.required))],
       ];
     });
   },
 });
-export const { setSelectedSubmodel, addRows, setRows, setSelectionModel, deleteRows, clearRows, setJsonInputData } =
-  submodelSlice.actions;
+export const {
+  setSelectedSubmodel,
+  setSelectedSubmodelEnabled,
+  addRows,
+  setRows,
+  setSelectionModel,
+  deleteRows,
+  clearRows,
+  setJsonInputData,
+} = submodelSlice.actions;
 export default submodelSlice.reducer;

@@ -34,7 +34,7 @@ import { useAppSelector } from '../features/store';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const columns: any = [
-  { field: 'name', headerName: 'Name', flex: 1, sortable: false, align: 'left', disableColumnMenu: true },
+  { field: 'name', headerName: 'Name', flex: 3, sortable: false, align: 'left', disableColumnMenu: true },
   {
     field: 'mandatory',
     headerName: 'Mandatory',
@@ -73,8 +73,8 @@ const columns: any = [
 
 export default function Help() {
   const { t } = useTranslation();
-  const { selectedUseCases } = useAppSelector(state => state.appSlice);
-  const { isSuccess, data } = useGetHelpPageDataQuery({ usecases: selectedUseCases });
+  const { selectedTags } = useAppSelector(state => state.appSlice);
+  const { isSuccess, data } = useGetHelpPageDataQuery({ tags: selectedTags });
   const refScrollUp = useRef(null);
 
   const handleScrollUp = () => {
@@ -125,7 +125,7 @@ export default function Help() {
                 <Typography variant="body1" mb={4}>
                   {table.description}
                 </Typography>
-                <DownloadSamples submodel={table.id} />
+                <DownloadSamples submodel={table.id} name={table.name} />
               </Grid>
             </Grid>
           </section>

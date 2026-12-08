@@ -21,6 +21,8 @@
 
 import { GridColDef, GridSelectionModel, GridValidRowModel } from '@mui/x-data-grid';
 
+import { SchemaField } from '../../../helpers/SchemaFields';
+
 interface Option {
   [key: string]: any;
 }
@@ -28,13 +30,28 @@ interface Option {
 export interface ISubmodelList extends Option {
   id: string | number;
   title: string;
-  value: string;
+  value: string; // the semantic model's id
+  semanticId?: string;
+  enabled?: boolean | null; // enabled for the user's company; records can only be published for enabled models
+}
+
+// GET /api/v1/semantic-models and /semantic-models/{id}
+export interface ISemanticModel {
+  id: string;
+  semanticId: string;
+  namespace: string;
+  name: string;
+  version: string;
+  description: string | null;
+  tags: string[];
+  jsonSchema?: Record<string, unknown> | null;
+  enabled: boolean | null;
 }
 export interface ISubmodelsSlice {
   selectedSubmodel: ISubmodelList;
   submodelList: ISubmodelList[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  submodelDetails: any;
+  submodelDetails: ISemanticModel | null;
+  fields: SchemaField[]; // the model's columns (dotted paths), as in its CSV template
   columns: GridColDef[];
   rows: GridValidRowModel[];
   row: GridValidRowModel;

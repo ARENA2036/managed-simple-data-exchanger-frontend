@@ -39,6 +39,7 @@ const initialState: IAppSlice = {
   sidebarExpanded: true,
   useCaseNames: [],
   selectedUseCases: [],
+  selectedTags: [],
 };
 export const appSlice = createSlice({
   name: 'appSlice',
@@ -57,6 +58,7 @@ export const appSlice = createSlice({
       state.useCases = payload;
       state.useCaseNames = payload?.map((e: IUseCase) => e.title.split(' ').join(''));
       state.selectedUseCases = filter(payload, 'checked').map((e: IUseCase) => e.id);
+      state.selectedTags = filter(payload, 'checked').map((e: IUseCase) => e.tag ?? e.id);
     },
     setMe: (state, action: PayloadAction<IMe>) => {
       state.me = action.payload;

@@ -9,7 +9,8 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 | Step | What | Status |
 | --- | --- | --- |
 | 1 | API base and errors, roles from `GET /me` instead of permissions, use cases from model tags, company status notice | done |
-| 2 | Provider upload: semantic models, templates, records upload (CSV, Excel, JSON), file mode, typed entry | |
+| 2 | Provider upload: semantic models, templates, records upload (CSV, Excel, JSON), manual entry, Help page | done |
+| 2b | File mode: publish any file as-is (PDF, ...) with a title | |
 | 3 | Upload history: jobs and their rows, delete, download of the original | |
 | 4 | Policies: partner DIDs, policy templates; the Policy Hub page goes | |
 | 5 | Consumer: partner search, catalog, negotiation and transfer or consume job, downloads | |
@@ -24,8 +25,11 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 | `GET /usecases` | `GET /semantic-models` (the models' `tags`) | 1 |
 | `GET /submodels?usecases=`, `GET /submodels/{name}`, `GET /submodels/schema-details` | `GET /semantic-models?tag=`, `GET /semantic-models/{id}`, `?include=schema` | 2 |
 | `GET /submodels/csvfile/{name}?type=` | `GET /semantic-models/{id}/template?format=csv\|xlsx` | 2 |
-| `POST /{submodel}/upload` | `POST /datasets` (multipart: `semanticModelId`, `mode=records\|file`, policy ids) | 2 |
-| `POST /{submodel}/manualentry` | `POST /records`, `POST /datasets/inline` | 2 |
+| - | `PUT /semantic-models/{id}/enablement` (tenant admin) | 2 |
+| `POST /{submodel}/upload` | `POST /datasets` (multipart: `mode=records`, `semanticModelId`, `accessPolicyId`, `usagePolicyId`) | 2 |
+| `POST /{submodel}/manualentry` | `POST /datasets/inline` (`format=csv`) | 2 |
+| - | `GET /jobs/{id}` (status, counts, first failed rows) | 2 |
+| - | `POST /datasets` with `mode=file` and `title` | 2b |
 | `GET /processing-report`, `/{id}`, `/failure-details/{id}` | `GET /jobs`, `/jobs/{id}`, `/jobs/{id}/items?status=failed` | 3 |
 | `DELETE /{submodel}/delete/{processId}` | `DELETE /datasets/{id}`, `DELETE /records/{id}` | 3 |
 | `GET /{submodel}/download/{processId}/csv` | `GET /datasets/{id}/content`, `GET /records?datasetId=&format=csv` | 3 |
@@ -44,3 +48,15 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 - Use cases are the tags of the semantic models; the tile image is the tag without separators (`circular-economy` -> `images/circulareconomy.png`).
 - Errors show the problem's `detail` (or `title`); downloads' error bodies are parsed too.
 - `Main` rendered the app twice (once inside the access check, once after it); it renders it once.
+
+## Step 2 in detail
+
+- **Models.** `Select Submodel` lists `GET /semantic-models` (all pages), filtered by the tags of the selected use cases, the company's enabled models first. Records can only be published for enabled models: a notice says so, and a tenant admin gets an "Enable for my company" button (`PUT /semantic-models/{id}/enablement`).
+- **Columns.** The model's fields are the leaves of its JSON schema as dotted paths (`localIdentifiers.0.value`), computed by `src/helpers/SchemaFields.ts`, a port of the backend's `app/domain/models/paths.py`. It gives the same paths as the backend for all 293 schemas of `eclipse-tractusx/sldt-semantic-models` (checked once against the backend; the unit test keeps a small schema with `$ref`, `allOf`, arrays, an enum and recursion). The preview table, the manual-entry columns and the Help page use them.
+- **Templates.** "Template CSV" and "Template Excel" download `GET /semantic-models/{id}/template?format=csv|xlsx`; the sample CSV of the old backend has no successor.
+- **Upload.** A CSV (`,` or `;`), Excel or JSON file goes to `POST /datasets` with `mode=records`. The old check of the CSV header in the browser is gone: the backend checks the file and every row.
+- **Manual entry.** The table is sent as CSV with the dotted columns to `POST /datasets/inline`; the backend converts the values to the schema's types. A new row gets a fresh `catenaXId`; a row with the `catenaXId` of an existing part adds the data to that twin. The client-side schema check (`SchemaValidator`) is gone: the backend answers 422 `invalid-records` with `errors[{row, path, message}]`, which the dialog lists (rows counted from 1 for the table, as file lines for files).
+- **Policies.** The dialog lets the user choose one access and one usage policy of the company (`GET /policies?type=`). Creating policies inline while uploading is gone; policies are managed under Policies (Step 4). Without policies the dialog says that a tenant admin creates them first.
+- **Job.** Both calls answer 202 with `jobId`; the dialog polls `GET /jobs/{id}` every 2 s until `succeeded`, `partially_failed` or `failed` and shows the counts and the first failed rows. The full history is Step 3.
+- **Help.** The field reference shows the enabled models of the selected use cases, one `GET /semantic-models/{id}` each.
+- Removed: `features/provider/upload/apiSlice.ts` (`/{submodel}/upload`, `/manualentry`), `helpers/SchemaValidator.ts`, the hard-coded list of unsupported submodels.
