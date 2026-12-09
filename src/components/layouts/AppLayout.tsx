@@ -17,32 +17,83 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
-import { Alert, Box } from '@mui/material';
+import { Alert, Box, Button, Stack } from '@mui/material';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 
 import { useGetMeQuery, useGetUseCasesQuery } from '../../features/app/apiSlice';
+import { emcUrl } from '../../features/app/company';
 import { useAppSelector } from '../../features/store';
+import { ROLES } from '../../helpers/RoleHelper';
+import CompanyConnectorDialog from '../company/CompanyConnectorDialog';
 import Nav from '../Nav';
 import Sidebar from '../sidebar';
 
-// Why the SDE APIs answer 403 for this user's company, if they do: not registered, being set up, suspended.
-function TenantNotice() {
+// Why the SDE APIs answer 403 for this user's company, if they do: not registered, no connector yet,
+// being set up, suspended. A company without a connector is pointed to EMC; its tenant admin enters it here.
+function TenantNotice({ recheck }: Readonly<{ recheck: () => void }>) {
   const { t } = useTranslation();
-  const { me } = useAppSelector(state => state.appSlice);
+  const { me, roles } = useAppSelector(state => state.appSlice);
+  const [settingUp, setSettingUp] = useState(false);
   if (!me || me.tenantStatus === 'active') return null;
   // No bpn claim: a user of no company (e.g. a platform admin), so no company APIs either
   const status = me.bpn ? me.tenantStatus ?? 'unregistered' : 'noBpn';
+  const isAdmin = roles.includes(ROLES.tenantAdmin);
+  const emc = emcUrl();
+  const actions = status === 'no_connector' || status === 'pending';
   return (
-    <Alert severity={status === 'suspended' ? 'error' : 'info'} sx={{ mb: 3 }} data-testid="tenant-notice">
+    <Alert
+      severity={status === 'suspended' ? 'error' : 'info'}
+      sx={{ mb: 3 }}
+      data-testid="tenant-notice"
+      action={
+        actions ? (
+          <Stack direction="row" spacing={1}>
+            {emc && status === 'no_connector' && (
+              <Button color="inherit" size="small" href={emc} target="_blank" rel="noopener">
+                {t('content.tenant.openEmc')}
+              </Button>
+            )}
+            {isAdmin && (
+              <Button color="inherit" size="small" onClick={() => setSettingUp(true)} data-testid="setup-connector">
+                {t('content.tenant.setUpConnector')}
+              </Button>
+            )}
+            <Button color="inherit" size="small" onClick={recheck}>
+              {t('content.tenant.checkAgain')}
+            </Button>
+          </Stack>
+        ) : undefined
+      }
+    >
       {t(`content.tenant.${status}`, { bpn: me.bpn ?? '-' })}
+      {actions && (
+        <Box component="span" display="block" mt={1}>
+          {t(isAdmin ? 'content.tenant.adminHint' : 'content.tenant.userHint')}
+        </Box>
+      )}
+      <CompanyConnectorDialog
+        open={settingUp}
+        onClose={activated => {
+          setSettingUp(false);
+          if (activated) recheck();
+        }}
+      />
     </Alert>
   );
 }
 
+// Data exchange pages need an active company; until then the notice above is all they show.
+const EXCHANGE_PAGES = /^\/?(provider|consumer)\//;
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function AppLayout(props: any) {
   useGetUseCasesQuery({});
-  useGetMeQuery({});
+  const { refetch } = useGetMeQuery({});
+  const { me } = useAppSelector(state => state.appSlice);
+  const { pathname } = useLocation();
+  const blocked = Boolean(me?.bpn) && me?.tenantStatus !== 'active' && EXCHANGE_PAGES.test(pathname);
 
   return (
     <Box sx={{ my: 0, mx: 'auto', overflowY: 'auto', overflowX: 'hidden', height: '100vh' }}>
@@ -52,8 +103,8 @@ export default function AppLayout(props: any) {
           <Sidebar />
           <Box sx={{ width: '100%', height: '100%', overflowY: 'scroll' }}>
             <Box sx={{ flex: 1, p: 4 }}>
-              <TenantNotice />
-              {props.children}
+              <TenantNotice recheck={refetch} />
+              {blocked ? null : props.children}
             </Box>
           </Box>
         </Box>

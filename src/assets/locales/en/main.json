@@ -270,7 +270,38 @@
       "pending": "Your company ({{bpn}}) is registered in the Simple Data Exchanger but not verified yet. Data exchange starts once an operator has verified its connector and registry.",
       "provisioning": "The connector and registry of your company ({{bpn}}) are being set up. This usually takes a few minutes.",
       "suspended": "Your company ({{bpn}}) is suspended in the Simple Data Exchanger. Please contact your SDE operator.",
-      "noBpn": "Your user belongs to no company: the token carries no BPN, so the company's data exchange pages are not available."
+      "noBpn": "Your user belongs to no company: the token carries no BPN, so the company's data exchange pages are not available.",
+      "no_connector": "Your company ({{bpn}}) has no connector in the Simple Data Exchanger yet, so it cannot exchange data. Deploy a connector (EDC) and a Digital Twin Registry for your company in the EDC management console (EMC).",
+      "openEmc": "Open EMC",
+      "setUpConnector": "Set up connector",
+      "checkAgain": "Check again",
+      "adminHint": "Once they run, enter the connector here with “Set up connector”.",
+      "userHint": "Once they run, a company admin enters the connector in SDE."
+    },
+    "company": {
+      "title": "Your company's connector",
+      "description": "Enter your company's connector (EDC) and Digital Twin Registry. SDE checks them and starts data exchange for your company when every check passes.",
+      "did": "Your company's DID: {{did}}",
+      "save": "Save and check",
+      "keyStored": "A key is stored; leave empty to keep it.",
+      "keyNeeded": "The management API key of the connector; stored encrypted.",
+      "passed": "All checks passed: your company can exchange data now.",
+      "failed": "Not all checks passed; correct the values and try again.",
+      "fields": {
+        "name": "Company name",
+        "managementUrl": "EDC management API URL",
+        "dspUrl": "EDC DSP URL",
+        "dataplaneUrl": "EDC data plane URL",
+        "apiKey": "EDC management API key",
+        "dtrUrl": "Digital Twin Registry URL"
+      },
+      "checks": {
+        "didDocument": "DID document",
+        "dspEndpoint": "DSP endpoint",
+        "edcManagement": "EDC management API",
+        "dtr": "Digital Twin Registry",
+        "dtrOffer": "Registry offered to partners"
+      }
     }
   },
   "dialog": {

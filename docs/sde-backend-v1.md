@@ -99,3 +99,11 @@ The new SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-ba
 - Create Data starts with a choice: "Records of a semantic model" (Step 2) or "A file as it is".
 - File mode takes any file (up to `REACT_APP_FILESIZE` and the backend's `SDE_MAX_UPLOAD_MB`), a title (required; the file name is proposed) and an optional description, then the same policy dialog as records. It sends `POST /datasets` as multipart with `mode=file`, `title`, `description`, `accessPolicyId` and `usagePolicyId` and no `semanticModelId` (the backend refuses one in file mode). The job publishes one asset and offer; the dialog says when the file is in the catalog.
 - Upload History lists file uploads with "File as-is" as model and without row counts; download and delete work as for records. Consumers see the file in the partner's catalog under its title and Consume Data downloads it byte for byte (checked with a PDF).
+
+## Companies from the Portal (backend Step 14)
+
+- With the backend's `SDE_TENANT_AUTO_CREATE`, a Portal user of a company SDE does not know creates it on login; `/me` answers `tenantStatus: "no_connector"`.
+- The notice for `no_connector` (and `pending`) links to EMC (`REACT_APP_EMC_URL`, the button is hidden when empty), offers "Check again" (reloads `/me`) and, for tenant admins, "Set up connector".
+- "Set up connector" (`components/company/CompanyConnectorDialog.tsx`) loads `GET /company` and sends `PUT /company/connector`: company name, EDC management, DSP and data plane URLs, API key (write-only; empty keeps the stored one) and DTR URL. It shows each check of the answer; when all pass the company is active and the notice goes away.
+- Until the company is active, `/provider/*` and `/consumer/*` show only the notice (`AppLayout`), instead of pages whose calls answer 403.
+- The partner search of the policy dialog sends `registeredOnly=true`: only companies active on this SDE can be named. Consume Data still finds connectors outside SDE by DID or BPN.

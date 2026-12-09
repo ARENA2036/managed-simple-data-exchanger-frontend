@@ -33,7 +33,8 @@ interface Props {
   onChange: (partners: IPartner[]) => void;
 }
 
-// Partners of an access policy, found by name, BPN or DID (GET /partners?q=); the policy keeps their DIDs.
+// Partners of an access policy, found by name, BPN or DID among the companies active on this SDE
+// (GET /partners?registeredOnly=true); the policy keeps their DIDs.
 export default function PartnerPicker({ value, onChange }: Readonly<Props>) {
   const { t } = useTranslation();
   const [options, setOptions] = useState<IPartner[]>([]);
@@ -48,7 +49,7 @@ export default function PartnerPicker({ value, onChange }: Readonly<Props>) {
         }
         setLoading(true);
         ProviderService.getInstance()
-          .searchPartners(q.trim())
+          .searchPartners(q.trim(), true)
           .then(setOptions)
           .catch(() => setOptions([]))
           .finally(() => setLoading(false));

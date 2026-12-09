@@ -18,6 +18,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
+import { ICompany, ICompanyConnectorInput, IVerification } from '../features/app/company';
 import { IJobItem } from '../features/provider/history/types';
 import { IPartner, IPolicy, IPolicyInput } from '../features/provider/policies/types';
 import { ISemanticModel } from '../features/provider/submodels/types';
@@ -132,9 +133,22 @@ class ProviderService extends HttpService {
   }
 
   // Business partners by name, BPN or DID (portal registry and connector discovery)
-  public async searchPartners(q: string): Promise<IPartner[]> {
-    const res = await this.instance.get<{ items: IPartner[] }>('/partners', { params: { q } });
+  // registeredOnly: only companies that can exchange data on this SDE (policy partners)
+  public async searchPartners(q: string, registeredOnly = false): Promise<IPartner[]> {
+    const res = await this.instance.get<{ items: IPartner[] }>('/partners', { params: { q, registeredOnly } });
     return res.data.items;
+  }
+
+  // The own company (tenant admins): its connector and DTR, in any status
+  public async getCompany(): Promise<ICompany> {
+    const res = await this.instance.get<ICompany>('/company');
+    return res.data;
+  }
+
+  // Set the company's connector and DTR; the backend verifies them and activates the company when all pass
+  public async setCompanyConnector(body: ICompanyConnectorInput): Promise<IVerification> {
+    const res = await this.instance.put<IVerification>('/company/connector', body);
+    return res.data;
   }
 
   public async getJob(id: string): Promise<IJob> {

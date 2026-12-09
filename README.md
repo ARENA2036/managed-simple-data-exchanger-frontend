@@ -33,7 +33,7 @@ Whole MVP on one machine, with the backend's connector stub as both companies' E
 2. Here: `npm install`, then `npm run start:local`. It serves [local/env-config.local.js](local/env-config.local.js) as `/env-config.js` (API `http://localhost:8000/api/v1`, Keycloak `http://localhost:8080`, realm `CX-Central`, client `sde-e2e`); `public/env-config.js` stays untouched.
 3. Open `http://localhost:3000` and log in as `provider-user` (publish data, policies, history, contracts) or `consumer-user` (find "Provider", fetch its offers), password `changeme`. Use a private window for the second user.
 
-In a deployment the container's `env.sh` writes `env-config.js` from the environment variables `REACT_APP_API_URL`, `REACT_APP_KEYCLOAK_URL`, `REACT_APP_KEYCLOAK_REALM`, `REACT_APP_CLIENT_ID` and `REACT_APP_FILESIZE`.
+In a deployment the container's `env.sh` writes `env-config.js` from the environment variables `REACT_APP_API_URL`, `REACT_APP_KEYCLOAK_URL`, `REACT_APP_KEYCLOAK_REALM`, `REACT_APP_CLIENT_ID`, `REACT_APP_FILESIZE` and `REACT_APP_EMC_URL` (EMC, where companies without a connector deploy one; optional).
 
 ### Running the image 
 

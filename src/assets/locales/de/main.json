@@ -267,7 +267,38 @@
       "pending": "Ihr Unternehmen ({{bpn}}) ist im Simple Data Exchanger registriert, aber noch nicht verifiziert. Der Datenaustausch beginnt, sobald ein Betreiber Connector und Registry geprüft hat.",
       "provisioning": "Connector und Registry Ihres Unternehmens ({{bpn}}) werden eingerichtet. Das dauert meist einige Minuten.",
       "suspended": "Ihr Unternehmen ({{bpn}}) ist im Simple Data Exchanger gesperrt. Bitte wenden Sie sich an Ihren SDE-Betreiber.",
-      "noBpn": "Ihr Benutzer gehört zu keinem Unternehmen: Das Token enthält keine BPN, daher stehen die Seiten zum Datenaustausch nicht zur Verfügung."
+      "noBpn": "Ihr Benutzer gehört zu keinem Unternehmen: Das Token enthält keine BPN, daher stehen die Seiten zum Datenaustausch nicht zur Verfügung.",
+      "no_connector": "Ihr Unternehmen ({{bpn}}) hat im Simple Data Exchanger noch keinen Connector und kann daher keine Daten austauschen. Stellen Sie in der EDC-Management-Konsole (EMC) einen Connector (EDC) und eine Digital Twin Registry für Ihr Unternehmen bereit.",
+      "openEmc": "EMC öffnen",
+      "setUpConnector": "Connector einrichten",
+      "checkAgain": "Erneut prüfen",
+      "adminHint": "Sobald sie laufen, tragen Sie den Connector hier über „Connector einrichten“ ein.",
+      "userHint": "Sobald sie laufen, trägt ein Unternehmensadmin den Connector in SDE ein."
+    },
+    "company": {
+      "title": "Connector Ihres Unternehmens",
+      "description": "Tragen Sie den Connector (EDC) und die Digital Twin Registry Ihres Unternehmens ein. SDE prüft beide und startet den Datenaustausch, sobald alle Prüfungen bestanden sind.",
+      "did": "DID Ihres Unternehmens: {{did}}",
+      "save": "Speichern und prüfen",
+      "keyStored": "Ein Schlüssel ist gespeichert; leer lassen, um ihn zu behalten.",
+      "keyNeeded": "Der Management-API-Schlüssel des Connectors; wird verschlüsselt gespeichert.",
+      "passed": "Alle Prüfungen bestanden: Ihr Unternehmen kann jetzt Daten austauschen.",
+      "failed": "Nicht alle Prüfungen bestanden; korrigieren Sie die Werte und versuchen Sie es erneut.",
+      "fields": {
+        "name": "Unternehmensname",
+        "managementUrl": "URL der EDC-Management-API",
+        "dspUrl": "EDC-DSP-URL",
+        "dataplaneUrl": "URL der EDC-Data-Plane",
+        "apiKey": "Schlüssel der EDC-Management-API",
+        "dtrUrl": "URL der Digital Twin Registry"
+      },
+      "checks": {
+        "didDocument": "DID-Dokument",
+        "dspEndpoint": "DSP-Endpunkt",
+        "edcManagement": "EDC-Management-API",
+        "dtr": "Digital Twin Registry",
+        "dtrOffer": "Registry für Partner angeboten"
+      }
     }
   },
   "dialog": {

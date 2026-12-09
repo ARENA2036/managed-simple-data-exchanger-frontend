@@ -25,5 +25,6 @@ window._env_ = {
   REACT_APP_CLIENT_ID: '',
   REACT_APP_KEYCLOAK_URL: '',
   REACT_APP_KEYCLOAK_REALM: '',
+  REACT_APP_EMC_URL: '',
 };
 

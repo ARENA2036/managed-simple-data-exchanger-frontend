@@ -28,4 +28,5 @@ window._env_ = {
   REACT_APP_CLIENT_ID: 'sde-e2e',
   REACT_APP_KEYCLOAK_URL: 'http://localhost:8080',
   REACT_APP_KEYCLOAK_REALM: 'CX-Central',
+  REACT_APP_EMC_URL: 'https://emc.txcd.arena2036-x.de', // where companies deploy a connector
 };

@@ -34,7 +34,7 @@ export interface IMe {
   bpn: string | null;
   name: string | null;
   roles: string[];
-  tenantStatus: 'pending' | 'provisioning' | 'active' | 'suspended' | null;
+  tenantStatus: 'no_connector' | 'pending' | 'provisioning' | 'active' | 'suspended' | null;
 }
 export interface IAppSlice {
   pageLoading: boolean;
