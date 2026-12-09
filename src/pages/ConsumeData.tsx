@@ -32,6 +32,7 @@ import NoDataPlaceholder from '../components/NoDataPlaceholder';
 import { ICatalogDataset, IFetchState, IPartnerCatalog } from '../features/consumer/catalog';
 import { IPartner } from '../features/provider/policies/types';
 import { dataFileName, semanticName, usageSummary } from '../helpers/ConsumerHelper';
+import { autoRowHeight, WRAP_CELLS_SX } from '../helpers/GridHelper';
 import ConsumerService from '../services/ConsumerService';
 import ProviderService from '../services/ProviderService';
 
@@ -222,6 +223,8 @@ export default function ConsumeData() {
           getRowId={row => row.assetId}
           columns={columns}
           checkboxSelection
+          getRowHeight={autoRowHeight}
+          sx={WRAP_CELLS_SX}
           isRowSelectable={({ row }) => row.offers.length > 0}
           selectionModel={selection}
           onSelectionModelChange={setSelection}

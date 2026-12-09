@@ -20,13 +20,28 @@
  ********************************************************************************/
 
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { readFileSync } from 'fs';
+import { defineConfig, Plugin } from 'vite';
 import checker from 'vite-plugin-checker';
 import svgr from 'vite-plugin-svgr';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
+// `vite --mode sde-local` serves local/env-config.local.js as /env-config.js (the local SDE backend), so
+// public/env-config.js stays as deployed.
+const localEnvConfig = (): Plugin => ({
+  name: 'local-env-config',
+  configureServer(server) {
+    if (server.config.mode !== 'sde-local') return;
+    server.middlewares.use('/env-config.js', (_req, res) => {
+      res.setHeader('Content-Type', 'application/javascript');
+      res.end(readFileSync('local/env-config.local.js'));
+    });
+  },
+});
+
 export default defineConfig({
   plugins: [
+    localEnvConfig(),
     react(),
     svgr(),
     tsconfigPaths(),

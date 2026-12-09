@@ -87,6 +87,7 @@
   },
   "scripts": {
     "start": "vite --host --port 3000",
+    "start:local": "vite --mode sde-local --port 3000",
     "build": "tsc && vite build",
     "preview": "vite preview --host --port 3000",
     "test": "vitest",

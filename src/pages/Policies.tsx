@@ -31,6 +31,7 @@ import PolicyDialog from '../components/policies/PolicyDialog';
 import { useDeletePolicyMutation, useGetPoliciesQuery } from '../features/provider/policies/apiSlice';
 import { IPolicy } from '../features/provider/policies/types';
 import { useAppSelector } from '../features/store';
+import { autoRowHeight, WRAP_CELLS_SX } from '../helpers/GridHelper';
 import { policySummary } from '../helpers/PolicyHelper';
 import { ROLES } from '../helpers/RoleHelper';
 import { formatDate } from '../utils/utils';
@@ -58,7 +59,7 @@ function Policies() {
     {
       field: 'type',
       headerName: t('content.policies.columns.type'),
-      minWidth: 100,
+      minWidth: 120,
       flex: 0.6,
       sortable: false,
       valueGetter: ({ row }) => t(`content.policies.types.${row.type}`),
@@ -170,7 +171,9 @@ function Policies() {
           page={page}
           onPageChange={setPage}
           rowsPerPageOptions={[10, 15, 20, 100]}
+          getRowHeight={autoRowHeight}
           sx={{
+            ...WRAP_CELLS_SX,
             '& .MuiDataGrid-columnHeaderTitle': {
               textOverflow: 'clip',
               whiteSpace: 'break-spaces !important',

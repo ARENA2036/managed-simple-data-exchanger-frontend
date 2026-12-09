@@ -33,6 +33,7 @@ import NoDataPlaceholder from '../components/NoDataPlaceholder';
 import { useDeleteDatasetMutation, useGetDatasetsQuery } from '../features/provider/history/apiSlice';
 import { DatasetStatus, IDataset } from '../features/provider/history/types';
 import { JOB_DONE } from '../features/provider/upload/types';
+import { autoRowHeight, WRAP_CELLS_SX } from '../helpers/GridHelper';
 import ProviderService from '../services/ProviderService';
 import { formatDate } from '../utils/utils';
 
@@ -257,7 +258,9 @@ function UploadHistoryNew() {
             NoRowsOverlay: () => NoDataPlaceholder('content.common.noData'),
             NoResultsOverlay: () => NoDataPlaceholder('content.common.noResults'),
           }}
+          getRowHeight={autoRowHeight}
           sx={{
+            ...WRAP_CELLS_SX,
             '& .MuiDataGrid-columnHeaderTitle': {
               textOverflow: 'clip',
               whiteSpace: 'break-spaces !important',

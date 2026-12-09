@@ -25,14 +25,15 @@ Here are the two ways to run the application locally on http://localhost:3000/
 
 ### Against the SDE backend (FastAPI, `/api/v1`)
 
-The branch `feature/sde-backend-v1` moves the frontend to the new multi-tenant SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-backend)); progress and the old-to-new endpoint map are in [docs/sde-backend-v1.md](docs/sde-backend-v1.md). With that backend's local setup (`make up`, `make dev`), set in `public/env-config.js`:
+The branch `feature/sde-backend-v1` moves the frontend to the new multi-tenant SDE backend ([ARENA2036/sde-backend](https://github.com/ARENA2036/sde-backend)); progress and the old-to-new endpoint map are in [docs/sde-backend-v1.md](docs/sde-backend-v1.md).
 
-    REACT_APP_API_URL: 'http://localhost:8000/api/v1',
-    REACT_APP_KEYCLOAK_URL: 'http://localhost:8080',
-    REACT_APP_KEYCLOAK_REALM: 'CX-Central',
-    REACT_APP_CLIENT_ID: 'sde-e2e',
+Whole MVP on one machine, with the backend's connector stub as both companies' EDC and DTR:
 
-and log in as `provider-user` / `changeme`.
+1. In `sde-backend`: `docker compose -f local/docker-compose.yml --profile app up -d --build`, then `bash local/seed.sh` (Bruno CLI: `npm i -g @usebruno/cli`). This registers Provider Test GmbH and Consumer Test GmbH, the SerialPart model and two policies.
+2. Here: `npm install`, then `npm run start:local`. It serves [local/env-config.local.js](local/env-config.local.js) as `/env-config.js` (API `http://localhost:8000/api/v1`, Keycloak `http://localhost:8080`, realm `CX-Central`, client `sde-e2e`); `public/env-config.js` stays untouched.
+3. Open `http://localhost:3000` and log in as `provider-user` (publish data, policies, history, contracts) or `consumer-user` (find "Provider", fetch its offers), password `changeme`. Use a private window for the second user.
+
+In a deployment the container's `env.sh` writes `env-config.js` from the environment variables `REACT_APP_API_URL`, `REACT_APP_KEYCLOAK_URL`, `REACT_APP_KEYCLOAK_REALM`, `REACT_APP_CLIENT_ID` and `REACT_APP_FILESIZE`.
 
 ### Running the image 
 

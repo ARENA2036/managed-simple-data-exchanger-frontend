@@ -32,15 +32,13 @@ import {
   useTerminateNegotiationMutation,
 } from '../features/provider/contracts/apiSlice';
 import { usageSummary } from '../helpers/ConsumerHelper';
+import { autoRowHeight, WRAP_CELLS_SX } from '../helpers/GridHelper';
 import { formatDate } from '../utils/utils';
 import NoDataPlaceholder from './NoDataPlaceholder';
 
 const FINAL = ['FINALIZED', 'TERMINATED'];
 
-const gridSx = {
-  '& .MuiDataGrid-columnHeaderTitle': { whiteSpace: 'break-spaces !important', lineHeight: 1.4 },
-  '& .MuiBox-root': { display: 'none' },
-};
+const gridSx = { ...WRAP_CELLS_SX, '& .MuiBox-root': { display: 'none' } };
 
 interface Props {
   type: AgreementRole;
@@ -196,6 +194,7 @@ export default function ContractsTable({ type, title, subtitle }: Readonly<Props
             LoadingOverlay: LinearProgress,
             NoRowsOverlay: () => NoDataPlaceholder('content.common.noData'),
           }}
+          getRowHeight={autoRowHeight}
           sx={gridSx}
         />
       </Box>
@@ -217,6 +216,7 @@ export default function ContractsTable({ type, title, subtitle }: Readonly<Props
               LoadingOverlay: LinearProgress,
               NoRowsOverlay: () => NoDataPlaceholder('content.contracts.noRunning'),
             }}
+            getRowHeight={autoRowHeight}
             sx={gridSx}
           />
         </Box>
