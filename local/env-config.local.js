@@ -20,12 +20,16 @@
 
 // The frontend against the local SDE backend (sde-backend: local/docker-compose.yml with --profile app,
 // then local/seed.sh). Served as /env-config.js by `npm run start:local` instead of public/env-config.js.
-// Logins: provider-user, consumer-user (both companies' tenant admins) and platform-admin, password changeme.
+// Logins (password changeme):
+//   Portal mode, as on ARENA-X: acme-admin (Company Admin of Acme GmbH), acme-user (CX User), beta-admin (IT Admin
+//   of Beta AG), cx-operator (CX Admin). Their company is created on first login; its admin sets up the connector
+//   with "Import from EMC" (the stub EMC lists acme-edc/acme-dtr, beta-edc/beta-dtr), API key local-edc-key.
+//   Seeded by local/seed.sh: provider-user, consumer-user (both companies' tenant admins) and platform-admin.
 window._env_ = {
   REACT_APP_FILESIZE: '52428800', // the backend's SDE_MAX_UPLOAD_MB (50)
   REACT_APP_API_URL: 'http://localhost:8000/api/v1',
   REACT_APP_DEFAULT_COMPANY_BPN: '',
-  REACT_APP_CLIENT_ID: 'sde-e2e',
+  REACT_APP_CLIENT_ID: 'SDE-frontend', // the public client, as on ARENA-X
   REACT_APP_KEYCLOAK_URL: 'http://localhost:8080',
   REACT_APP_KEYCLOAK_REALM: 'CX-Central',
   REACT_APP_EMC_URL: 'https://emc.txcd.arena2036-x.de', // where companies deploy a connector
