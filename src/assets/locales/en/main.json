@@ -281,7 +281,8 @@
     "company": {
       "title": "Your company's connector",
       "description": "Enter your company's connector (EDC) and Digital Twin Registry. SDE checks them and starts data exchange for your company when every check passes.",
-      "did": "Your company's DID: {{did}}",
+      "didEditable": "Created from your BPN. If your company's wallet uses another DID, enter it here before the checks pass.",
+      "didLocked": "Fixed: your company is active, and partners' policies and agreements name this DID.",
       "save": "Save and check",
       "keyStored": "A key is stored; leave empty to keep it.",
       "keyNeeded": "The management API key of the connector; stored encrypted.",
@@ -289,6 +290,7 @@
       "failed": "Not all checks passed; correct the values and try again.",
       "fields": {
         "name": "Company name",
+        "did": "Company DID",
         "managementUrl": "EDC management API URL",
         "dspUrl": "EDC DSP URL",
         "dataplaneUrl": "EDC data plane URL",

@@ -37,6 +37,7 @@ export interface ICompany {
 
 export interface ICompanyConnectorInput {
   name?: string;
+  did?: string; // only while the company is not active yet
   connector: { managementUrl: string; dspUrl: string; dataplaneUrl: string; apiKey?: string };
   dtrUrl: string;
 }

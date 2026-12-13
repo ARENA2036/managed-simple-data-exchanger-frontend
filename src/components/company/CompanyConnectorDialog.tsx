@@ -44,6 +44,7 @@ interface Props {
 
 interface Form {
   name: string;
+  did: string;
   managementUrl: string;
   dspUrl: string;
   dataplaneUrl: string;
@@ -51,7 +52,11 @@ interface Form {
   dtrUrl: string;
 }
 
-const EMPTY: Form = { name: '', managementUrl: '', dspUrl: '', dataplaneUrl: '', apiKey: '', dtrUrl: '' };
+const EMPTY: Form = { name: '', did: '', managementUrl: '', dspUrl: '', dataplaneUrl: '', apiKey: '', dtrUrl: '' };
+
+// SDE creates a company's DID from its BPN; until the company is active its admin can replace it with the
+// DID its wallet really uses (the backend refuses a change later).
+const DID_EDITABLE = ['no_connector', 'pending'];
 
 // The company's own connector (EDC) and Digital Twin Registry, for its tenant admin. SDE stores the API key
 // encrypted, checks DID document, DSP endpoint, EDC and DTR, and activates the company when all pass.
@@ -59,7 +64,8 @@ export default function CompanyConnectorDialog({ open, onClose }: Readonly<Props
   const { t } = useTranslation();
   const [form, setForm] = useState<Form>(EMPTY);
   const [hasKey, setHasKey] = useState(false);
-  const [did, setDid] = useState('');
+  const [savedDid, setSavedDid] = useState('');
+  const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<IVerification | null>(null);
 
@@ -69,10 +75,12 @@ export default function CompanyConnectorDialog({ open, onClose }: Readonly<Props
     ProviderService.getInstance()
       .getCompany()
       .then(company => {
-        setDid(company.did);
+        setSavedDid(company.did);
+        setStatus(company.status);
         setHasKey(Boolean(company.connector.apiKeySecretRef));
         setForm({
           name: company.name,
+          did: company.did,
           managementUrl: company.connector.managementUrl ?? '',
           dspUrl: company.connector.dspUrl ?? '',
           dataplaneUrl: company.connector.dataplaneUrl ?? '',
@@ -95,14 +103,22 @@ export default function CompanyConnectorDialog({ open, onClose }: Readonly<Props
     />
   );
 
+  const didEditable = DID_EDITABLE.includes(status);
   const ready =
-    form.managementUrl && form.dspUrl && form.dataplaneUrl && form.dtrUrl && (form.apiKey || hasKey) && !saving;
+    form.did.trim() &&
+    form.managementUrl &&
+    form.dspUrl &&
+    form.dataplaneUrl &&
+    form.dtrUrl &&
+    (form.apiKey || hasKey) &&
+    !saving;
 
   const save = async () => {
     setSaving(true);
     try {
       const verification = await ProviderService.getInstance().setCompanyConnector({
         name: form.name.trim() || undefined,
+        did: didEditable && form.did.trim() !== savedDid ? form.did.trim() : undefined,
         connector: {
           managementUrl: form.managementUrl.trim(),
           dspUrl: form.dspUrl.trim(),
@@ -112,6 +128,9 @@ export default function CompanyConnectorDialog({ open, onClose }: Readonly<Props
         dtrUrl: form.dtrUrl.trim(),
       });
       setResult(verification);
+      setSavedDid(verification.did);
+      setStatus(verification.status);
+      setForm(current => ({ ...current, did: verification.did }));
       if (form.apiKey) setHasKey(true);
     } catch {
       // validation and server errors are shown by the HTTP service
@@ -128,15 +147,19 @@ export default function CompanyConnectorDialog({ open, onClose }: Readonly<Props
         title={t('content.company.title')}
       />
       <DialogContent>
-        <Typography variant="body2" mb={1}>
+        <Typography variant="body2" mb={3}>
           {t('content.company.description')}
-        </Typography>
-        <Typography variant="caption1" color="text.secondary" display="block" mb={3}>
-          {t('content.company.did', { did })}
         </Typography>
         <Grid container spacing={2}>
           <Grid item xs={12}>
             {field('name')}
+          </Grid>
+          <Grid item xs={12}>
+            {field('did', {
+              disabled: !didEditable,
+              placeholder: 'did:web:<wallet host>:<BPN>',
+              helperText: t(didEditable ? 'content.company.didEditable' : 'content.company.didLocked'),
+            })}
           </Grid>
           <Grid item xs={12}>
             {field('managementUrl', { placeholder: 'https://<connector>-controlplane.<host>/management' })}

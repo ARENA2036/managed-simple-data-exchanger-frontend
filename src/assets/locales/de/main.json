@@ -278,7 +278,8 @@
     "company": {
       "title": "Connector Ihres Unternehmens",
       "description": "Tragen Sie den Connector (EDC) und die Digital Twin Registry Ihres Unternehmens ein. SDE prüft beide und startet den Datenaustausch, sobald alle Prüfungen bestanden sind.",
-      "did": "DID Ihres Unternehmens: {{did}}",
+      "didEditable": "Aus Ihrer BPN erzeugt. Nutzt die Wallet Ihres Unternehmens eine andere DID, tragen Sie sie hier ein, bevor die Prüfungen bestanden sind.",
+      "didLocked": "Fest: Ihr Unternehmen ist aktiv, und Richtlinien und Verträge von Partnern nennen diese DID.",
       "save": "Speichern und prüfen",
       "keyStored": "Ein Schlüssel ist gespeichert; leer lassen, um ihn zu behalten.",
       "keyNeeded": "Der Management-API-Schlüssel des Connectors; wird verschlüsselt gespeichert.",
@@ -286,6 +287,7 @@
       "failed": "Nicht alle Prüfungen bestanden; korrigieren Sie die Werte und versuchen Sie es erneut.",
       "fields": {
         "name": "Unternehmensname",
+        "did": "DID des Unternehmens",
         "managementUrl": "URL der EDC-Management-API",
         "dspUrl": "EDC-DSP-URL",
         "dataplaneUrl": "URL der EDC-Data-Plane",
