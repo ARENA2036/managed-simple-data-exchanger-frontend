@@ -278,6 +278,13 @@
     "company": {
       "title": "Connector Ihres Unternehmens",
       "description": "Tragen Sie den Connector (EDC) und die Digital Twin Registry Ihres Unternehmens ein. SDE prüft beide und startet den Datenaustausch, sobald alle Prüfungen bestanden sind.",
+      "emc": {
+        "import": "Aus EMC übernehmen",
+        "connector": "Connector in EMC",
+        "registry": "Digital Twin Registry in EMC",
+        "none": "EMC hat noch keinen Connector und keine Registry für Ihr Unternehmen. Stellen Sie sie zuerst in EMC bereit und übernehmen Sie dann erneut.",
+        "keyHint": "Die URLs kommen aus EMC. Den Management-API-Schlüssel des Connectors tragen Sie selbst ein: EMC gibt ihn nicht heraus."
+      },
       "didEditable": "Aus Ihrer BPN erzeugt. Nutzt die Wallet Ihres Unternehmens eine andere DID, tragen Sie sie hier ein, bevor die Prüfungen bestanden sind.",
       "didLocked": "Fest: Ihr Unternehmen ist aktiv, und Richtlinien und Verträge von Partnern nennen diese DID.",
       "save": "Speichern und prüfen",

@@ -42,6 +42,28 @@ export interface ICompanyConnectorInput {
   dtrUrl: string;
 }
 
+// The company's components in EMC (GET /company/emc-components): URLs to fill in, never the API key
+export interface IEmcConnector {
+  name: string;
+  phase: string;
+  healthy: boolean;
+  managementUrl: string | null;
+  dspUrl: string | null;
+  dataplaneUrl: string | null;
+}
+
+export interface IEmcRegistry {
+  name: string;
+  phase: string;
+  healthy: boolean;
+  url: string | null;
+}
+
+export interface IEmcComponents {
+  connectors: IEmcConnector[];
+  registries: IEmcRegistry[];
+}
+
 // The checks: didDocument, dspEndpoint, edcManagement, dtr, dtrOffer → 'ok' or the reason
 export interface IVerification {
   did: string;

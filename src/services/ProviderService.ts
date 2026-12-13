@@ -18,7 +18,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
-import { ICompany, ICompanyConnectorInput, IVerification } from '../features/app/company';
+import { ICompany, ICompanyConnectorInput, IEmcComponents, IVerification } from '../features/app/company';
 import { IJobItem } from '../features/provider/history/types';
 import { IPartner, IPolicy, IPolicyInput } from '../features/provider/policies/types';
 import { ISemanticModel } from '../features/provider/submodels/types';
@@ -148,6 +148,12 @@ class ProviderService extends HttpService {
   // Set the company's connector and DTR; the backend verifies them and activates the company when all pass
   public async setCompanyConnector(body: ICompanyConnectorInput): Promise<IVerification> {
     const res = await this.instance.put<IVerification>('/company/connector', body);
+    return res.data;
+  }
+
+  // The company's connectors and registries in EMC, to fill in the connector form
+  public async getEmcComponents(): Promise<IEmcComponents> {
+    const res = await this.instance.get<IEmcComponents>('/company/emc-components');
     return res.data;
   }
 

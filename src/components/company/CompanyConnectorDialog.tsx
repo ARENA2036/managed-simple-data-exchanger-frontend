@@ -27,11 +27,11 @@ import {
   LoadingButton,
   Typography,
 } from '@arena2036/portal-shared-components-arena-x';
-import { Alert, Grid, TextField } from '@mui/material';
+import { Alert, Grid, MenuItem, TextField } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { IVerification } from '../../features/app/company';
+import { emcUrl, IEmcComponents, IEmcConnector, IEmcRegistry, IVerification } from '../../features/app/company';
 import ProviderService from '../../services/ProviderService';
 
 // The shared Dialog sizes every Paper inside it like itself; an Alert is a Paper.
@@ -68,10 +68,13 @@ export default function CompanyConnectorDialog({ open, onClose }: Readonly<Props
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<IVerification | null>(null);
+  const [emc, setEmc] = useState<IEmcComponents | null>(null);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setResult(null);
+    setEmc(null);
     ProviderService.getInstance()
       .getCompany()
       .then(company => {
@@ -101,6 +104,51 @@ export default function CompanyConnectorDialog({ open, onClose }: Readonly<Props
       inputProps={{ 'data-testid': `company-${key}` }}
       {...props}
     />
+  );
+
+  // EMC hands out URLs only; the API key stays with the admin.
+  const takeConnector = (c: IEmcConnector) =>
+    setForm(current => ({
+      ...current,
+      managementUrl: c.managementUrl ?? current.managementUrl,
+      dspUrl: c.dspUrl ?? current.dspUrl,
+      dataplaneUrl: c.dataplaneUrl ?? current.dataplaneUrl,
+    }));
+  const takeRegistry = (r: IEmcRegistry) => setForm(current => ({ ...current, dtrUrl: r.url ?? current.dtrUrl }));
+
+  const importFromEmc = async () => {
+    setImporting(true);
+    try {
+      const found = await ProviderService.getInstance().getEmcComponents();
+      setEmc(found);
+      if (found.connectors.length === 1) takeConnector(found.connectors[0]);
+      if (found.registries.length === 1) takeRegistry(found.registries[0]);
+    } catch {
+      // shown by the HTTP service (e.g. EMC not configured in SDE)
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const picker = <T extends { name: string; phase: string }>(key: string, items: T[], onPick: (item: T) => void) => (
+    <TextField
+      select
+      fullWidth
+      size="small"
+      label={t(`content.company.emc.${key}`)}
+      defaultValue={items.length === 1 ? items[0].name : ''}
+      onChange={e => {
+        const item = items.find(i => i.name === e.target.value);
+        if (item) onPick(item);
+      }}
+      inputProps={{ 'data-testid': `company-emc-${key}` }}
+    >
+      {items.map(item => (
+        <MenuItem key={item.name} value={item.name}>
+          {item.name} ({item.phase})
+        </MenuItem>
+      ))}
+    </TextField>
   );
 
   const didEditable = DID_EDITABLE.includes(status);
@@ -147,9 +195,48 @@ export default function CompanyConnectorDialog({ open, onClose }: Readonly<Props
         title={t('content.company.title')}
       />
       <DialogContent>
-        <Typography variant="body2" mb={3}>
+        <Typography variant="body2" mb={2}>
           {t('content.company.description')}
         </Typography>
+        {emcUrl() && (
+          <Grid container spacing={2} mb={3} alignItems="center">
+            <Grid item xs={12}>
+              <Button
+                variant="outlined"
+                size="small"
+                disabled={importing}
+                onClick={importFromEmc}
+                data-testid="company-emc-import"
+              >
+                {t('content.company.emc.import')}
+              </Button>
+            </Grid>
+            {emc && emc.connectors.length + emc.registries.length === 0 && (
+              <Grid item xs={12}>
+                <Alert severity="info" sx={ALERT_SX}>
+                  {t('content.company.emc.none')}
+                </Alert>
+              </Grid>
+            )}
+            {emc && emc.connectors.length > 0 && (
+              <Grid item xs={6}>
+                {picker('connector', emc.connectors, takeConnector)}
+              </Grid>
+            )}
+            {emc && emc.registries.length > 0 && (
+              <Grid item xs={6}>
+                {picker('registry', emc.registries, takeRegistry)}
+              </Grid>
+            )}
+            {emc && emc.connectors.length + emc.registries.length > 0 && (
+              <Grid item xs={12}>
+                <Typography variant="caption1" color="text.secondary">
+                  {t('content.company.emc.keyHint')}
+                </Typography>
+              </Grid>
+            )}
+          </Grid>
+        )}
         <Grid container spacing={2}>
           <Grid item xs={12}>
             {field('name')}

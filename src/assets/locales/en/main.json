@@ -281,6 +281,13 @@
     "company": {
       "title": "Your company's connector",
       "description": "Enter your company's connector (EDC) and Digital Twin Registry. SDE checks them and starts data exchange for your company when every check passes.",
+      "emc": {
+        "import": "Import from EMC",
+        "connector": "Connector in EMC",
+        "registry": "Digital Twin Registry in EMC",
+        "none": "EMC has no connector or registry for your company yet. Deploy them in EMC first, then import again.",
+        "keyHint": "The URLs are filled in from EMC. Enter the connector's management API key yourself: EMC does not hand it out."
+      },
       "didEditable": "Created from your BPN. If your company's wallet uses another DID, enter it here before the checks pass.",
       "didLocked": "Fixed: your company is active, and partners' policies and agreements name this DID.",
       "save": "Save and check",
