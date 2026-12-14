@@ -81,6 +81,11 @@ const initKeycloak = (onAuthenticatedCallback: (loggedUser: IUser) => void) => {
   KC.init({
     onLoad: 'login-required',
     pkceMethod: 'S256',
+    // The session-check iframe reads the IdP's session cookie from another site (the central IdP is never on
+    // SDE's host). Browsers that block third-party cookies report "session changed" every 5 s, and with
+    // login-required keycloak-js then logs in again: the page reloads in a loop. Token refresh and logout
+    // do not need it.
+    checkLoginIframe: false,
     enableLogging: true,
   })
     .then(authenticated => {

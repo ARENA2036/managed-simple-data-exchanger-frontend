@@ -14,6 +14,8 @@ New features, fixed bugs, known defects and other noteworthy changes to each rel
 - Step 2b: Create Data can publish any file as it is (`POST /datasets` with `mode=file`, a title and an optional description, no semantic model); partners find it in the catalog under its title and download it unchanged.
 - Companies from the Portal: a company SDE creates on its first login (`no_connector`) sees a notice with a link to EMC (`REACT_APP_EMC_URL`); its tenant admin enters the connector and DTR (`GET /company`, `PUT /company/connector`) and sees the checks; data exchange pages stay closed until the company is active. Policy partners are searched among active SDE companies only (`registeredOnly`).
 - The connector dialog shows the company's DID; until the company is active its tenant admin can replace it with the DID its wallet uses (sent as `did` with `PUT /company/connector`).
+- No reload loop with a central IdP on another site: keycloak-js's session-check iframe is off (`checkLoginIframe: false`); logout runs once, in an effect.
+- `npm run start:arena-x`: the local frontend against a local backend that runs against ARENA-X (central IdP, client CX-SDE; `local/env-config.arena-x.js`).
 - "Import from EMC" in the connector dialog (shown when `REACT_APP_EMC_URL` is set) lists the company's connectors and registries in EMC (`GET /company/emc-components`) and fills in their URLs; the API key is still entered by hand.
 
 ## [3.0.0] - 2026-07-21

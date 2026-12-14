@@ -18,9 +18,15 @@
  * SPDX-License-Identifier: Apache-2.0
  ********************************************************************************/
 
+import { useEffect } from 'react';
+
 import UserService from '../../../services/UserService';
 
+// Ends the Keycloak session, then Keycloak sends the browser back to SDE's start page, which asks for a login
+// again. The client needs this URL among its "Valid post logout redirect URIs".
 export default function SignOut(): null {
-  UserService.doLogout({ redirectUri: `${document.location.origin}/` });
+  useEffect(() => {
+    UserService.doLogout({ redirectUri: `${document.location.origin}/` });
+  }, []);
   return null;
 }
