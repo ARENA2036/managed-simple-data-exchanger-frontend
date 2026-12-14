@@ -26,15 +26,21 @@ import checker from 'vite-plugin-checker';
 import svgr from 'vite-plugin-svgr';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
-// `vite --mode sde-local` serves local/env-config.local.js as /env-config.js (the local SDE backend), so
+// `vite --mode sde-local` serves local/env-config.local.js as /env-config.js (the local SDE backend), and
+// `vite --mode sde-arena-x` local/env-config.arena-x.js (the local backend against ARENA-X), so
 // public/env-config.js stays as deployed.
+const LOCAL_ENV_CONFIGS: Record<string, string> = {
+  'sde-local': 'local/env-config.local.js',
+  'sde-arena-x': 'local/env-config.arena-x.js',
+};
 const localEnvConfig = (): Plugin => ({
   name: 'local-env-config',
   configureServer(server) {
-    if (server.config.mode !== 'sde-local') return;
+    const file = LOCAL_ENV_CONFIGS[server.config.mode];
+    if (!file) return;
     server.middlewares.use('/env-config.js', (_req, res) => {
       res.setHeader('Content-Type', 'application/javascript');
-      res.end(readFileSync('local/env-config.local.js'));
+      res.end(readFileSync(file));
     });
   },
 });
